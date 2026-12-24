@@ -1,6 +1,6 @@
 import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 import { resolvePouredWith } from './pourPeople'
-import type { BuyAgain, Pour, PourPerson, PourPersonRef } from '../../data/types'
+import type { AiNoteField, BuyAgain, Pour, PourPerson, PourPersonRef } from '../../data/types'
 import { todayLocalIsoDate } from '../../data/localDate'
 
 export interface PourDraft {
@@ -32,6 +32,19 @@ export interface PourDraft {
   buyAgain?: BuyAgain
   wouldBuyAgain?: boolean
   memory?: string
+  // What AI Tasting Note wrote, to tell it apart from the user's own words.
+  aiNotes?: Partial<Record<AiNoteField, string>>
+  // Flavors AXE suggests. Never saved: only the ones tapped join palateFlavors.
+  suggestedFlavors?: string[]
+}
+
+const AI_NOTE_FIELDS: AiNoteField[] = ['noseNotes', 'palateNotes', 'finishNotes']
+
+// Notes still word for word as AXE wrote them. Any edit makes a note the
+// user's own.
+export function untouchedAiNotes(draft: PourDraft): AiNoteField[] | undefined {
+  const fields = AI_NOTE_FIELDS.filter((f) => draft.aiNotes?.[f] && draft[f]?.trim() === draft.aiNotes[f]!.trim())
+  return fields.length > 0 ? fields : undefined
 }
 
 export function blankDraft(): PourDraft {
@@ -75,5 +88,6 @@ export function pourToDraft(pour: Pour, people: PourPerson[]): PourDraft {
     buyAgain: pour.buyAgain,
     wouldBuyAgain: pour.wouldBuyAgain,
     memory: pour.memory,
+    aiNotes: pour.fip.aiNoteFields ? Object.fromEntries(pour.fip.aiNoteFields.map((f) => [f, pour.fip[f]])) : undefined,
   }
 }

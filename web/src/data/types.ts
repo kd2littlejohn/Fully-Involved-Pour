@@ -197,6 +197,9 @@ export interface BottleInstance {
   createdAt: number
 }
 
+// Notes that AI Tasting Note can write.
+export type AiNoteField = 'noseNotes' | 'palateNotes' | 'finishNotes'
+
 export interface FipBreakdown {
   nose: number
   palate: number
@@ -214,6 +217,10 @@ export interface FipBreakdown {
   // noseAromas/palateFlavors — optional, absent on every pour saved before
   // this field existed.
   finishTags?: string[]
+  // Which notes are still exactly as AI Tasting Note wrote them. They are
+  // shown like any note but not counted as the user's own flavors. Absent on
+  // pours saved before this field existed.
+  aiNoteFields?: AiNoteField[]
 }
 
 export interface Pour {

@@ -672,6 +672,17 @@ function matchDescriptorsInText(text) {
 	return result;
 }
 //#endregion
+//#region src/features/flavorTaxonomy/ownNotes.ts
+const NOTE_FIELDS = [
+	"noseNotes",
+	"palateNotes",
+	"finishNotes",
+	"complexityNotes"
+];
+function ownNotes(fip) {
+	return NOTE_FIELDS.filter((field) => !fip.aiNoteFields?.includes(field)).map((field) => fip[field]);
+}
+//#endregion
 //#region src/features/flavorTaxonomy/normalizeTags.ts
 function tagKey(tag) {
 	return normalizeToken(tag.replace(/[’‘]/g, "'").replace(/-/g, " "));
@@ -716,12 +727,7 @@ function pourFlavorLabels(pour) {
 		...fip.palateFlavors ?? [],
 		...fip.finishTags ?? []
 	]));
-	for (const text of [
-		fip.noseNotes,
-		fip.palateNotes,
-		fip.finishNotes,
-		fip.complexityNotes
-	]) for (const label of matchDescriptorsInText(text)) labels.add(label);
+	for (const text of ownNotes(fip)) for (const label of matchDescriptorsInText(text)) labels.add(label);
 	const result = /* @__PURE__ */ new Set();
 	for (const label of labels) if (findDescriptor(label) || findFinishDescriptor(label)) result.add(label);
 	return result;

@@ -1,3 +1,11 @@
+## Unreleased - AI Tasting Note suggests flavors
+
+Changed
+- **AI Tasting Note no longer adds flavors to your pour.** It shows them as suggestions, and only the ones you tap are saved.
+- Notes it writes are kept, but flavors named in them no longer count toward your palate, insights or AXE's counts unless you edit the note. Pours saved before this are unchanged.
+
+Release notes: website and backend (`askSommelier`, `syncAxeInsights`), released together. Adds an optional `fip.aiNoteFields` to new pours. No Firestore rules or index changes.
+
 ## Unreleased - Flavor tags and counts
 
 Fixed

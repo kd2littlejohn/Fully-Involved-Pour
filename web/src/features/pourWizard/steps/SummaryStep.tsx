@@ -3,12 +3,15 @@ import { ScoreRing } from '../../../components/ui/ScoreRing'
 import { SpecList, type SpecRow } from '../../../components/ui/SpecList'
 import { Field, controlClassName } from '../../../components/ui/Field'
 import { Button } from '../../../components/ui/Button'
+import { TapChip } from '../../../components/ui/TapChip'
+import type { AiNoteField } from '../../../data/types'
 import { FIP_MAX, buyAgainToValueScore, computeFipTotal } from '../../fip/scoring'
 import { fipTier } from '../../fip/tiers'
 import { generateTastingProfile } from '../../../data/repositories/ai'
 import { normalizeTags } from '../../flavorTaxonomy/normalizeTags'
 import { MemoryPhotoField } from '../MemoryPhotoField'
 import type { StepProps } from './StepProps'
+import stepStyles from './steps.module.css'
 import styles from './SummaryStep.module.css'
 
 export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepProps) {
@@ -30,18 +33,27 @@ export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepPro
         proof: bottle?.proof,
         flavors: draft.palateFlavors,
       })
+      // Only empty notes are filled; anything the user wrote stays.
+      const written: Partial<Record<AiNoteField, string>> = {}
+      if (!draft.noseNotes?.trim() && profile.nose) written.noseNotes = profile.nose
+      if (!draft.palateNotes?.trim() && profile.palate) written.palateNotes = profile.palate
+      if (!draft.finishNotes?.trim() && profile.finish) written.finishNotes = profile.finish
       updateDraft({
-        noseNotes: draft.noseNotes?.trim() ? draft.noseNotes : profile.nose,
-        palateNotes: draft.palateNotes?.trim() ? draft.palateNotes : profile.palate,
-        finishNotes: draft.finishNotes?.trim() ? draft.finishNotes : profile.finish,
-        palateFlavors: normalizeTags([...draft.palateFlavors, ...profile.flavors]),
+        ...written,
+        aiNotes: { ...draft.aiNotes, ...written },
+        suggestedFlavors: normalizeTags(profile.flavors).filter((f) => !draft.palateFlavors.includes(f)),
       })
-      setAiStatus('✨ AI tasting note added to Nose, Palate, and Finish.')
+      setAiStatus(Object.keys(written).length > 0 ? '✨ AI tasting note added to your empty notes.' : 'You already have notes, so AXE left them as they are.')
     } catch {
       setAiStatus("AXE couldn't generate a note just now. Try again in a moment.")
     } finally {
       setGenerating(false)
     }
+  }
+
+  function toggleSuggestion(flavor: string) {
+    const has = draft.palateFlavors.includes(flavor)
+    updateDraft({ palateFlavors: has ? draft.palateFlavors.filter((f) => f !== flavor) : [...draft.palateFlavors, flavor] })
   }
 
   const rows: SpecRow[] = [
@@ -70,6 +82,19 @@ export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepPro
         </Button>
       </div>
       {aiStatus ? <p className={styles.aiStatus}>{aiStatus}</p> : null}
+      {draft.suggestedFlavors && draft.suggestedFlavors.length > 0 ? (
+        <section aria-labelledby="pw-suggested">
+          <div id="pw-suggested" className={stepStyles.sectionLabel}>
+            Did you taste any of these?
+          </div>
+          <p className={styles.aiStatus}>AXE’s guesses for this bottle. Only the ones you tap are saved.</p>
+          <div className={stepStyles.chipRow}>
+            {draft.suggestedFlavors.map((flavor) => (
+              <TapChip key={flavor} label={flavor} active={draft.palateFlavors.includes(flavor)} onToggle={() => toggleSuggestion(flavor)} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className={styles.checkboxRow}>
         <input
