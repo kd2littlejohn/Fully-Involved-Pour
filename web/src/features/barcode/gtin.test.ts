@@ -59,3 +59,9 @@ describe('normalizeBarcode', () => {
     expect(valid('2001234567893').restricted).toBe(true)
   })
 })
+
+it('accepts a zero-padded iPhone GTIN and rejects damaged or packaging codes', () => {
+  expect(valid('00088004005504').gtin13).toBe(valid('088004005504').gtin13)
+  expect(normalizeBarcode('00088004005505')).toEqual({error:'bad-check-digit'})
+  expect(normalizeBarcode('10088004005504')).toEqual({error:'unsupported-length'})
+})

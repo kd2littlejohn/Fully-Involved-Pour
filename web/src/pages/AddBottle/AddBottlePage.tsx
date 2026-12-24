@@ -17,6 +17,7 @@ import { BottleInstancesCard, blankInstanceDraft, type InstanceDraft } from './B
 import { RarityFieldsCard, blankRarityFieldsValues, type RarityFieldsValues } from './RarityFieldsCard'
 import { RouteFallback } from '../../components/layout/RouteFallback'
 import { saveBarcodeEntry } from '../../data/repositories/barcode'
+import { productFor } from '../../features/barcode/recognition'
 import { composeBarName } from '../../features/barcode/inventory'
 import { addBottleFeatures } from './addBottleFeatures'
 import type { BarcodeHandoff } from '../../features/barcode/ScanBarcodeFlow'
@@ -460,7 +461,12 @@ export function AddBottlePage() {
                 then tap Add Bottle.
               </p>
             ) : null}
-            <BottlePhotoHero imageUrl={photo.imageUrl} name={essential.name} onImageChange={setPhoto} onScanResult={handleScanResult} autoScanFile={labelPhoto} />
+            <BottlePhotoHero
+              reference={barcode?.printedBarcode ? productFor({
+                upc: barcode.printedBarcode, name: essential.name,
+                proof: Number(essential.proof), bottleSize: Number(essential.bottleSize),
+              }) : undefined}
+              imageUrl={photo.imageUrl} name={essential.name} onImageChange={setPhoto} onScanResult={handleScanResult} autoScanFile={labelPhoto} />
 
             <div className={styles.cards}>
               <EssentialFieldsCard

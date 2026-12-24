@@ -1,3 +1,4 @@
+import { products } from './recognition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Field, controlClassName } from '../../components/ui/Field'
@@ -13,7 +14,7 @@ import {
   type LabelScanResult,
 } from '../../data/repositories/barcode'
 import { downscaleImageToJpegBase64 } from '../ai/imageToBase64'
-import { decodeImageFile, startLiveScan, type DecodedBarcode, type LiveScanner } from './decoder'
+import { decodeImageFile, playPreview, startLiveScan, type DecodedBarcode, type LiveScanner } from './decoder'
 import { normalizeBarcode } from './gtin'
 import { buildOptions, draftFromLabel, draftFromOption, draftToBottle, type BarcodeOption, type BottleDraft } from './options'
 import { findInBar, planIncreaseQuantity, type BarMatches } from './inventory'
@@ -91,9 +92,16 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
 
   const [step, setStep] = useState<Step>('scan')
   const [scanning, setScanning] = useState(false)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!scanning) { setSlow(false); return }
+    const timer = window.setTimeout(() => setSlow(true), 6500)
+    return () => window.clearTimeout(timer)
+  }, [scanning])
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [decoded, setDecoded] = useState<DecodedBarcode | null>(null)
+  const request = useRef(0)
   const [lookup, setLookup] = useState<BarcodeLookupResult | null>(null)
   const [labelScan, setLabelScan] = useState<LabelScanResult | null>(null)
   const [busy, setBusy] = useState<'catalog' | 'google' | 'axe' | 'label' | 'save' | null>(null)
@@ -103,8 +111,9 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   const [submitForReview, setSubmitForReview] = useState(false)
 
   const gtin13 = decoded?.normalized.gtin13 ?? null
-  const options = useMemo(() => buildOptions(lookup, labelScan), [lookup, labelScan])
   const bottles = userDoc.bottles
+  const options = useMemo(() => buildOptions(lookup, labelScan), [lookup, labelScan])
+  const product = products.find(p => p.code === gtin13)
   const inBarKeys = useMemo(
     () => new Set(options.filter((o) => findInBar(bottles, gtin13 ?? '', o.bottle, o.bottleId).sameRelease.length > 0).map((o) => o.key)),
     [options, bottles, gtin13],
@@ -115,6 +124,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   )
 
   function releaseTapStream() {
+    if (videoRef.current && videoRef.current.srcObject === tapStreamRef.current) videoRef.current.srcObject = null
     tapStreamRef.current?.getTracks().forEach((track) => track.stop())
     tapStreamRef.current = null
     setNeedsTap(false)
@@ -135,6 +145,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   async function startCamera(stream?: MediaStream) {
     const video = videoRef.current
     if (!video) return
+    if (!stream && (startRef.current || scannerRef.current || tapStreamRef.current)) return
     startRef.current?.abort()
     const controller = new AbortController()
     startRef.current = controller
@@ -148,7 +159,12 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           setScanning(false)
           void accept(result)
         },
-        { signal: controller.signal, stream },
+        { signal: controller.signal, stream, onStall: message => {
+          if (controller.signal.aborted) return
+          scannerRef.current = null
+          setScanning(false)
+          setCameraError(message)
+        } },
       )
       if (controller.signal.aborted) {
         scanner.stop()
@@ -173,14 +189,17 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     const video = videoRef.current
     const stream = tapStreamRef.current
     if (!video || !stream) return
-    tapStreamRef.current = null
+    const controller = new AbortController()
+    startRef.current = controller
     setNeedsTap(false)
     try {
-      await video.play()
+      await playPreview(video, controller.signal)
+      if (controller.signal.aborted) return
+      tapStreamRef.current = null
       void startCamera(stream)
     } catch (err) {
-      stream.getTracks().forEach((track) => track.stop())
-      setScanning(false)
+      if (controller.signal.aborted) return
+      stopCamera()
       setCameraError(cameraErrorMessage(err))
     }
   }
@@ -188,8 +207,18 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   // The user tapped Scan Barcode to get here, so open the camera straight
   // away; always release it when leaving.
   useEffect(() => {
-    void startCamera()
+    const pause = () => {
+      if (!startRef.current && !scannerRef.current && !tapStreamRef.current) return
+      stopCamera()
+      setCameraError('Camera paused. Tap Scan Barcode to resume.')
+    }
+    const visibility = () => { if (document.hidden) pause() }
+    window.addEventListener('pagehide', pause)
+    document.addEventListener('visibilitychange', visibility)
+    if (!document.hidden) void startCamera()
     return () => {
+      window.removeEventListener('pagehide', pause)
+      document.removeEventListener('visibilitychange', visibility)
       startRef.current?.abort()
       scannerRef.current?.stop()
       tapStreamRef.current?.getTracks().forEach((track) => track.stop())
@@ -198,6 +227,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   }, [])
 
   async function accept(result: DecodedBarcode) {
+    const active = ++request.current
     setDecoded(result)
     setLookup(null)
     setLabelScan(null)
@@ -210,18 +240,23 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     let catalog: BarcodeLookupResult
     try {
       catalog = await lookupBarcode(result.normalized.gtin13)
+      if (request.current !== active) return
       setLookup(catalog)
     } catch (err) {
+      if (request.current !== active) return
       setError(errorText(err, 'FIP’s catalog couldn’t be checked. You can still identify the bottle below.'))
       setBusy(null)
       return
     }
     // Nothing in FIP's catalog or your own bottles: ask Google straight away.
-    if (catalog.status === 'no-match' && catalog.googleAvailable) {
+    if (catalog.status === 'no-match' && catalog.googleAvailable && !products.some(p => p.code === result.normalized.gtin13)) {
       setBusy('google')
       try {
-        setLookup(await lookupBarcodeWithGoogle(result.normalized.gtin13))
+        const answer = await lookupBarcodeWithGoogle(result.normalized.gtin13)
+        if (active !== request.current) return
+        setLookup(answer)
       } catch {
+        if (active !== request.current) return
         setLookup({ ...catalog, google: { status: 'error', reason: 'network' } })
       }
     }
@@ -232,7 +267,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     if (!file) return
     stopCamera()
     setCameraError(null)
-    const result = await decodeImageFile(file)
+    const result = await decodeImageFile(file).catch(() => null)
     if (result) void accept(result)
     else setCameraError('No barcode could be read from that photo. Try again closer and in good light, or type the digits.')
   }
@@ -248,6 +283,8 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   }
 
   function scanAgain() {
+    request.current++
+    setBusy(null)
     setDecoded(null)
     setLookup(null)
     setLabelScan(null)
@@ -299,6 +336,18 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     setStep('details')
   }
 
+  function chooseProduct() {
+    if (!product) return
+    const reference = draftFromLabel(null)
+    reference.values = {
+      ...reference.values,
+      name: product.name, proof: String(product.proof), sizeMl: String(product.size),
+    }
+    setSelected(null)
+    setDraft(reference)
+    setStep('details')
+  }
+
   function enterManually() {
     stopCamera()
     setSelected(null)
@@ -312,7 +361,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
       bottle: draftToBottle(draft),
       status,
       gtin13,
-      printedBarcode: decoded ? decoded.raw.replace(/\D/g, '') : null,
+      printedBarcode: decoded ? decoded.raw.replace(/\D/g, '').replace(/^0(?=\d{13}$)/, '') : null,
       origin: selected?.origin ?? (labelScan ? 'axe-label' : 'manual'),
       candidateId: selected?.candidateId ?? null,
       submitForReview: submitForReview && selected?.origin !== 'google',
@@ -338,7 +387,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   const google = lookup?.google
   const label = labelScan?.axe.label
   // Only for a barcode nothing in FIP matched (the case Google is for).
-  const googleNote = lookup?.status === 'matched' && !google ? null : googleMessage(google, lookup?.googleStatus)
+  const googleNote = product && !google ? null : lookup?.status === 'matched' && !google ? null : googleMessage(google, lookup?.googleStatus)
 
   return (
     <div className={styles.flow}>
@@ -365,7 +414,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
 
       {step === 'scan' ? (
         <section className={styles.card} aria-label="Scan barcode">
-          <p className={styles.hint}>{scanning ? 'Hold the barcode inside the frame.' : 'Scan the barcode on the bottle.'}</p>
+          <p className={styles.hint}>{scanning ? slow ? 'Still looking. Move back for focus, tilt away from glare or use a barcode photo below.' : 'Center the whole barcode in the frame, including the white space on both sides.' : 'Scan the barcode on the bottle.'}</p>
           {cameraError ? (
             <p className={styles.error} role="alert">
               {cameraError}
@@ -374,8 +423,12 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           <div className={styles.actions}>
             {!scanning ? <Button onClick={() => void startCamera()}>Scan Barcode</Button> : null}
             <label className={styles.fileButton}>
-              Take a photo instead
-              <input type="file" accept="image/*" capture="environment" onChange={(e) => void decodePhoto(e.target.files?.[0])} />
+              Scan Barcode from Photos
+              <input type="file" accept="image/*" onChange={(e) => {
+                const file = e.currentTarget.files?.[0]
+                e.currentTarget.value = ''
+                void decodePhoto(file)
+              }} />
             </label>
           </div>
           <div className={styles.typed}>
@@ -409,7 +462,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           <span>
             Barcode <strong>{decoded.raw.replace(/\D/g, '')}</strong>
           </span>
-          <Button variant="ghost" onClick={scanAgain}>
+          <Button variant="ghost" onClick={scanAgain} disabled={busy === 'axe' || busy === 'label' || busy === 'save'}>
             Scan again
           </Button>
         </div>
@@ -453,8 +506,21 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
               {error}
             </p>
           ) : null}
+          {product && !busy ? (
+            <section className={styles.card} aria-label="Bottle reference">
+              <strong>{product.name}</strong>
+              <p>{product.proof} proof · {product.size} mL · Check your label before selecting.</p>
+              <img width="88" loading="lazy" referrerPolicy="no-referrer"
+                key={product.code} alt={product.credit + ' bottle'} src={product.image}
+                onError={(event) => { event.currentTarget.hidden = true }} />
+              <a href={product.source} target="_blank" rel="noreferrer">{product.credit}</a>
+              <Button onClick={chooseProduct}>Use this bottle</Button>
+              <p>Review the details, then add your own photo in the bottle form.</p>
+            </section>
+          ) : null}
           {busy !== 'catalog' && busy !== 'google' ? (
             <BarcodeMatchList
+              emptyText={product ? "No additional catalog entries." : undefined}
               options={options}
               selectedKey={selected?.key ?? null}
               inBarKeys={inBarKeys}

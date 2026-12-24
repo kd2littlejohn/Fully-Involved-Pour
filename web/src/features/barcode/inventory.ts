@@ -43,7 +43,10 @@ export function findInBar(bottles: Bottle[], gtin13: string, bottle: BarcodeBott
   const sameBarcode: Bottle[] = []
   for (const b of bottles) {
     const sameName = key(b.name) === name && (!distillery || !b.distillery || key(b.distillery) === distillery)
-    if (b.id === savedBottleId || sameName) sameRelease.push(b)
+    const conflict = (b.proof != null && bottle.proof != null && b.proof !== bottle.proof) ||
+      (b.bottleSize != null && bottle.sizeMl != null && b.bottleSize !== bottle.sizeMl) ||
+      (b.upc && gtin13 && barcodeKey(b.upc) !== gtin13)
+    if (!conflict && (sameName || (b.id === savedBottleId && !b.upc))) sameRelease.push(b)
     else if (barcodeKey(b.upc) === gtin13) sameBarcode.push(b)
   }
   return { sameRelease, sameBarcode }

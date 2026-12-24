@@ -7,7 +7,7 @@
 //  - 'zxing':  @zxing/browser, a free Apache-2.0 port that runs everywhere
 //              getUserMedia does, including iPhone Safari. Lazy-loaded so
 //              its code only downloads when someone actually scans.
-// 'auto' prefers native when it supports the retail formats, else ZXing.
+// 'auto' uses the same decoder on Safari and browsers with partial native support.
 
 import { normalizeBarcode, type NormalizedBarcode } from './gtin'
 
@@ -68,7 +68,7 @@ export async function hasNativeDetector(): Promise<boolean> {
 
 async function resolveEngine(preference: EnginePreference): Promise<DecodeEngine> {
   if (preference !== 'auto') return preference
-  return (await hasNativeDetector()) ? 'native' : 'zxing'
+  return 'zxing'
 }
 
 async function createZxingReader() {
@@ -117,7 +117,7 @@ export function createReadConfirmer(confirmations: number) {
 // (a black preview) for a high-resolution request, so the camera is
 // re-opened with plainer constraints before giving up.
 const CAMERA_ATTEMPTS: MediaStreamConstraints[] = [
-  { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+  { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
   { audio: false, video: { facingMode: { ideal: 'environment' } } },
   { audio: false, video: true },
 ]
@@ -143,13 +143,32 @@ function abortError(): Error {
   return new DOMException('Camera start cancelled.', 'AbortError')
 }
 
-function waitForFirstFrame(video: HTMLVideoElement, timeoutMs: number): Promise<boolean> {
+// Some iOS playback promises never settle. Bound both initial and tap playback.
+export function playPreview(video: HTMLVideoElement, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => finish(abortError())
+    const timer = setTimeout(() => finish(new CameraNoPictureError()), FIRST_FRAME_TIMEOUT_MS)
+    function finish(error?: unknown) {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
+      if (error) reject(error)
+      else resolve()
+    }
+    if (signal?.aborted) return abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    try { Promise.resolve(video.play()).then(() => finish(), finish) } catch (error) { finish(error) }
+  })
+}
+
+function waitForFirstFrame(video: HTMLVideoElement, timeoutMs: number, signal?: AbortSignal): Promise<boolean> {
   const hasFrame = () => video.readyState >= 2 && video.videoWidth > 0
+  if (signal?.aborted) return Promise.resolve(false)
   if (hasFrame()) return Promise.resolve(true)
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       clearTimeout(timer)
       clearInterval(poll)
+      signal?.removeEventListener('abort', cancel)
       video.removeEventListener('loadeddata', check)
       video.removeEventListener('playing', check)
       resolve(ok)
@@ -157,6 +176,8 @@ function waitForFirstFrame(video: HTMLVideoElement, timeoutMs: number): Promise<
     const check = () => {
       if (hasFrame()) done(true)
     }
+    const cancel = () => done(false)
+    signal?.addEventListener('abort', cancel, { once: true })
     const timer = setTimeout(() => done(hasFrame()), timeoutMs)
     const poll = setInterval(check, 100)
     video.addEventListener('loadeddata', check)
@@ -202,21 +223,21 @@ export async function openCamera(video: HTMLVideoElement, { signal }: { signal?:
     }
     video.srcObject = stream
     try {
-      await video.play()
+      await playPreview(video, signal)
     } catch (err) {
       const name = err instanceof Error ? err.name : ''
+      if (signal?.aborted || name === 'CameraNoPictureError') {
+        releaseStream(video, stream)
+        throw err
+      }
       if (name === 'NotAllowedError') {
         // Keep the stream attached: a tap on the preview can start it.
         throw Object.assign(new CameraNeedsTapError(), { stream })
       }
-      if (name === 'AbortError' && signal?.aborted) {
-        releaseStream(video, stream)
-        throw abortError()
-      }
       // Other play() rejections (interrupted by a new load) can still end
       // up playing; the frame check below decides.
     }
-    if (await waitForFirstFrame(video, FIRST_FRAME_TIMEOUT_MS)) {
+    if (await waitForFirstFrame(video, FIRST_FRAME_TIMEOUT_MS, signal)) {
       if (signal?.aborted) {
         releaseStream(video, stream)
         throw abortError()
@@ -237,15 +258,18 @@ export async function startLiveScan(
     confirmations = 2,
     signal,
     stream: existingStream,
-  }: { engine?: EnginePreference; confirmations?: number; signal?: AbortSignal; stream?: MediaStream } = {},
+    onStall,
+  }: { engine?: EnginePreference; confirmations?: number; signal?: AbortSignal; stream?: MediaStream; onStall?: (message: string) => void } = {},
 ): Promise<LiveScanner> {
   const engine = await resolveEngine(preference)
   const confirmer = createReadConfirmer(confirmations)
   const cameraStart = performance.now()
   const stats: LiveScanStats = { engine, msToCamera: 0, rejectedReads: 0 }
-  // Load the decoder while the camera starts, not after.
-  const zxing = engine === 'zxing' ? createZxingReader() : null
   const stream = existingStream ?? (await openCamera(video, { signal }))
+  if (signal?.aborted) {
+    releaseStream(video, stream)
+    throw abortError()
+  }
   const readyAt = performance.now()
   stats.msToCamera = Math.round(readyAt - cameraStart)
   let done = false
@@ -266,14 +290,67 @@ export async function startLiveScan(
   }
 
   try {
-    if (zxing) {
-      const { reader, BarcodeFormat } = await zxing
-      if (signal?.aborted) throw abortError()
-      const controls = await reader.decodeFromVideoElement(video, (result) => {
-        if (result) accept(result.getText(), BarcodeFormat[result.getBarcodeFormat()])
-      })
-      stopDecoder = () => controls.stop()
-      if (done) controls.stop()
+    if (engine === 'zxing') {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) throw new Error('Camera frame unavailable')
+      const worker = new Worker(new URL('./liveReader.worker.ts', import.meta.url), { type: 'module' })
+      let frame = 0
+      let lastTime = -1
+      let lastProgress = performance.now()
+      let timer: ReturnType<typeof setTimeout>
+      let pending = false
+      let sentAt = 0
+      const fail = (message: string) => {
+        if (done) return
+        stop()
+        onStall?.(message)
+      }
+      stopDecoder = () => {
+        clearTimeout(timer)
+        worker.terminate()
+        signal?.removeEventListener('abort', stop)
+      }
+      signal?.addEventListener('abort', stop, { once: true })
+      worker.onerror = () => fail('Reader unavailable. Use a barcode photo or type the digits.')
+      worker.onmessage = ({ data }) => {
+        if (done) return
+        pending = false
+        if (data) accept(data.raw, data.format)
+      }
+      const read = () => {
+        if (done) return
+        const now = performance.now()
+        if (pending && now - sentAt > 5000) return fail('Reader paused. Tap Scan Barcode or use a photo.')
+        if (now - lastProgress > 4500) return fail('Video stopped. Tap Scan Barcode to restart or use a photo.')
+        const w = video.videoWidth
+        const h = video.videoHeight
+        if (!pending && !video.paused && video.readyState >= 2 && w && h && video.currentTime !== lastTime) {
+          lastTime = video.currentTime
+          const turn = frame % 3 === 2
+          const zoom = frame % 3 === 1
+          frame++
+          const width = (turn ? h : w) * (zoom ? 0.72 : 1)
+          const scale = Math.min(1.5, 1024 / width)
+          const target = Math.round(width * scale)
+          const rows = Math.min(112, Math.round((turn ? w : h) * scale))
+          if (canvas.width !== target) canvas.width = target
+          if (canvas.height !== rows) canvas.height = rows
+          ctx.setTransform(1, 0, 0, 1, target / 2, rows / 2)
+          if (turn) ctx.rotate(Math.PI / 2)
+          ctx.scale(scale, scale)
+          try {
+            ctx.drawImage(video, -w / 2, -h / 2)
+            const pixels = ctx.getImageData(0, 0, target, rows).data
+            worker.postMessage({ pixels, width: target, height: rows }, [pixels.buffer])
+            pending = true
+            sentAt = lastProgress = now
+          } catch { /* Temporary unavailable frame. The progress deadline still applies. */ }
+        }
+        if (!done) timer = setTimeout(read, 180)
+      }
+      // Give the compositor a chance to present the preview before sampling.
+      timer = setTimeout(read, 300)
       return { stats, stop }
     }
 

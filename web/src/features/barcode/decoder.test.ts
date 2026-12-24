@@ -70,6 +70,29 @@ function fakeCamera(streams: ('picture' | 'black' | Error)[]) {
 }
 
 describe('openCamera', () => {
+  it('releases a black stream immediately if closed before the first frame', async () => {
+    vi.useFakeTimers()
+    const { video, opened } = fakeCamera(['black'])
+    const controller = new AbortController()
+    const started = openCamera(video, { signal: controller.signal })
+    await vi.advanceTimersByTimeAsync(20)
+    controller.abort()
+    await expect(started).rejects.toMatchObject({ name: 'AbortError' })
+    expect(opened[0]?.stopped).toBe(true)
+    expect(video.srcObject).toBeNull()
+  })
+
+  it('releases a stalled playback promise without requesting another stream', async () => {
+    vi.useFakeTimers()
+    const { video, play, opened } = fakeCamera(['picture'])
+    play.mockReturnValueOnce(new Promise(() => {}))
+    const started = openCamera(video).catch((e: Error) => e)
+    await vi.advanceTimersByTimeAsync(4100)
+    expect(await started).toMatchObject({ name: 'CameraNoPictureError' })
+    expect(opened).toEqual([{ stopped: true, stop: expect.any(Function) }])
+    expect(video.srcObject).toBeNull()
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()

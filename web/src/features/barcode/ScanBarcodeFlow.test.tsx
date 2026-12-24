@@ -26,6 +26,7 @@ vi.mock('../../hooks/useUserData', () => ({
 }))
 
 vi.mock('./decoder', () => ({
+  playPreview: (video: HTMLVideoElement) => video.play(),
   startLiveScan: (...args: unknown[]) => mockStartLiveScan(...args),
   decodeImageFile: vi.fn().mockResolvedValue(null),
 }))
@@ -124,6 +125,23 @@ async function scan(code = '036000291452') {
 }
 
 describe('ScanBarcodeFlow', () => {
+  it('confirms a padded retail code with a sourced photo before handing off to the existing form', async () => {
+    mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
+    const p = props()
+    render(<ScanBarcodeFlow {...p} />)
+    await scan('00088004005504')
+    expect(await screen.findByRole('img', { name: 'Buffalo Trace reference bottle' })).toBeInTheDocument()
+    expect(mockLookup).toHaveBeenCalledWith('0088004005504')
+    expect(mockLookupGoogle).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Use this bottle' }))
+    expect(p.onUse).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to My Bar' }))
+    expect(p.onUse).toHaveBeenCalledWith(expect.objectContaining({
+      gtin13: '0088004005504', printedBarcode: '0088004005504',
+      bottle: expect.objectContaining({ name: 'E.H. Taylor, Jr. Straight Rye', proof: 100, sizeMl: 750 }),
+    }))
+  })
+
   it('opens the camera, then lists every verified release for the barcode — no AI', async () => {
     mockLookup.mockResolvedValue(lookupResult())
     render(<ScanBarcodeFlow {...props()} />)
