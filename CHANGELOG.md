@@ -1,3 +1,16 @@
+## Unreleased - Iowa catalog fills in bottle details
+
+Added
+- **Scan Label with AXE and typed names now check the Iowa catalog** (until now only Scan Barcode did). A clear match fills in type, proof, size and age; AXE fills in the rest. Several matches: you pick, or choose None of these. Your label and anything you typed are never replaced.
+- When proof varies by batch, barrel or year, it is left for you to enter from the label.
+
+Fixed
+- Add and Edit Bottle no longer slide sideways on iPhone. Type has its own line, with Proof and Bottle size under it.
+- Changing a bottle's name replaces the type, proof, size and age a lookup filled in for the earlier name, and a slow lookup no longer overwrites what you typed meanwhile.
+- Scan Label is outlined, so saving is the form's one filled amber button.
+
+Release notes: website only. No function, Firestore rules, index or data changes.
+
 ## Unreleased - Simpler screens, mobile first
 
 Changed

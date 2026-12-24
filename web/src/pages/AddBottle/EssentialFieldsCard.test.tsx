@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import { matchIowaName, type IowaListing, type IowaMatch } from '../../features/barcode/iowaNameMatch'
 import { EssentialFieldsCard, type EssentialFieldsValues } from './EssentialFieldsCard'
 
 const mockLookup = vi.fn()
@@ -10,6 +12,12 @@ vi.mock('../../data/repositories/ai', () => ({
   lookupBottleInfo: (...args: unknown[]) => mockLookup(...args),
   lookupDistillery: (...args: unknown[]) => mockLookupDistillery(...args),
 }))
+
+vi.mock('../../features/barcode/iowaNameMatch', () => ({
+  matchIowaName: vi.fn(),
+  iowaCredit: { publisher: 'Iowa Alcohol Operations Bureau', source: 'https://example.com', license: 'https://example.com/l', reportAsOf: '2026-12-01' },
+}))
+const mockMatch = vi.mocked(matchIowaName)
 
 const baseValues: EssentialFieldsValues = {
   name: '',
@@ -25,6 +33,7 @@ const baseValues: EssentialFieldsValues = {
 }
 
 beforeEach(() => {
+  mockMatch.mockReset().mockReturnValue({ kind: 'none' })
   mockLookup.mockReset()
   mockLookupDistillery.mockReset()
   mockLookupDistillery.mockResolvedValue({ known: false })
@@ -248,6 +257,107 @@ describe('EssentialFieldsCard', () => {
       await vi.advanceTimersByTimeAsync(900)
 
       expect(mockLookup).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Iowa catalog', () => {
+    const weller: IowaListing = { key: 'w', name: 'Weller 12YR', type: 'Bourbon', proof: 90, proofVaries: false, ageStatement: '12 years', sizes: [750] }
+    const barrelProof: IowaListing = { key: 'e', name: 'Elijah Craig Barrel Proof', type: 'Bourbon', proof: null, proofVaries: true, ageStatement: null, sizes: [750] }
+
+    // A form that keeps what it's given, like AddBottlePage.
+    function Form({ initial }: { initial: Partial<EssentialFieldsValues> }) {
+      const [values, setValues] = useState({ ...baseValues, ...initial })
+      return <EssentialFieldsCard values={values} onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))} />
+    }
+    const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: false }).value
+    const ask = () => userEvent.click(screen.getByRole('button', { name: /Ask AI/ }))
+
+    it('fills type, proof, size and age from a clear match, and AXE fills the rest', async () => {
+      mockMatch.mockReturnValue({ kind: 'clear', listing: weller })
+      mockLookup.mockResolvedValue({ known: true, distillery: 'Buffalo Trace', region: 'Kentucky', type: 'Wheated', proof: 95 })
+      render(<Form initial={{ name: 'Weller 12' }} />)
+      await ask()
+      await screen.findByText(/AI filled in Buffalo Trace/)
+      expect([field('Type'), field('Proof'), field('Bottle size'), field('Age statement')]).toEqual(['Bourbon', '90', '750', '12 years'])
+      expect([field('Distillery'), field('Region')]).toEqual(['Buffalo Trace', 'Kentucky'])
+      expect(screen.getByText('Weller 12YR')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toBeInTheDocument()
+    })
+
+    it('never replaces what the label or the user already gave', async () => {
+      mockMatch.mockReturnValue({ kind: 'clear', listing: weller })
+      mockLookup.mockResolvedValue({ known: false })
+      render(<Form initial={{ name: 'Weller 12', proof: '91', ageStatement: '12 Year' }} />)
+      await ask()
+      await screen.findByText('Weller 12YR')
+      expect([field('Proof'), field('Age statement'), field('Bottle size')]).toEqual(['91', '12 Year', '750'])
+      expect(mockMatch).toHaveBeenCalledWith('Weller 12', expect.objectContaining({ proof: 91 }))
+    })
+
+    it('leaves a varying proof blank for the label, even when AXE offers one', async () => {
+      mockMatch.mockReturnValue({ kind: 'clear', listing: barrelProof })
+      mockLookup.mockResolvedValue({ known: true, distillery: 'Heaven Hill', proof: 120 })
+      render(<Form initial={{ name: 'Elijah Craig Barrel Proof' }} />)
+      await ask()
+      await screen.findByText(/AI filled in Heaven Hill/)
+      expect(field('Proof')).toBe('')
+      expect(screen.getByText(/Enter the proof on your label/)).toBeInTheDocument()
+    })
+
+    it('asks which listing is yours, fills nothing from Iowa until told, then replaces only looked-up details', async () => {
+      const match: IowaMatch = { kind: 'choices', listings: [weller, barrelProof], more: false }
+      mockMatch.mockReturnValue(match)
+      mockLookup.mockResolvedValue({ known: true, distillery: 'Buffalo Trace', proof: 107 })
+      render(<Form initial={{ name: 'Weller' }} />)
+      await ask()
+      await screen.findByText(/AI filled in/)
+      expect([field('Proof'), field('Bottle size')]).toEqual(['107', ''])
+      await userEvent.click(screen.getByRole('button', { name: /Weller 12YR/ }))
+      expect([field('Proof'), field('Bottle size'), field('Distillery')]).toEqual(['90', '750', 'Buffalo Trace'])
+    })
+
+    it('None of these puts the list away and changes nothing', async () => {
+      mockMatch.mockReturnValue({ kind: 'choices', listings: [weller], more: false })
+      mockLookup.mockResolvedValue({ known: false })
+      render(<Form initial={{ name: 'Weller' }} />)
+      await ask()
+      await userEvent.click(await screen.findByRole('button', { name: 'None of these' }))
+      expect(screen.queryByText('Is this your bottle?')).not.toBeInTheDocument()
+      expect([field('Type'), field('Proof'), field('Bottle size')]).toEqual(['', '', ''])
+    })
+
+    it('asks for the size when it comes in several', async () => {
+      mockMatch.mockReturnValue({ kind: 'clear', listing: { ...weller, sizes: [750, 1000] } })
+      mockLookup.mockResolvedValue({ known: false })
+      render(<Form initial={{ name: 'Weller 12' }} />)
+      await ask()
+      const large = await screen.findByRole('button', { name: '1 L' })
+      expect(field('Bottle size')).toBe('')
+      await userEvent.click(large)
+      expect(field('Bottle size')).toBe('1000')
+    })
+
+    it('swaps details from an earlier match when the name is finished', async () => {
+      mockMatch.mockImplementation((name) => (name === 'Weller 12' ? { kind: 'clear', listing: weller } : { kind: 'none' }))
+      mockLookup.mockResolvedValue({ known: false })
+      render(<Form initial={{ name: 'Weller 12' }} />)
+      await ask()
+      await screen.findByText('Weller 12YR')
+      expect(field('Proof')).toBe('90')
+      await userEvent.type(screen.getByLabelText('Bottle name', { exact: false }), ' Millennium')
+      expect(screen.queryByText('Weller 12YR')).not.toBeInTheDocument()
+      await waitFor(() => expect(field('Proof')).toBe(''), { timeout: 3000 })
+    })
+
+    it('keeps what the user types while a lookup is running', async () => {
+      let answer: (value: unknown) => void = () => {}
+      mockLookup.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+      render(<Form initial={{ name: 'Eagle Rare' }} />)
+      await ask()
+      await userEvent.type(screen.getByLabelText('Proof'), '101')
+      answer({ known: true, distillery: 'Buffalo Trace', proof: 90 })
+      await screen.findByText(/AI filled in Buffalo Trace/)
+      expect(field('Proof')).toBe('101')
     })
   })
 })
