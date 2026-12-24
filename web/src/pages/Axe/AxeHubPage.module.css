@@ -66,11 +66,7 @@
 }
 
 .greeting {
-  margin-bottom: var(--fip-space-3);
-  padding: var(--fip-space-4);
-  border-radius: var(--fip-radius-xl);
-  border: 1px solid var(--fip-border-subtle);
-  background: var(--fip-card);
+  margin-bottom: var(--fip-space-4);
 }
 
 .greetingTitle {
@@ -137,19 +133,10 @@
 }
 
 .insight {
-  margin-top: var(--fip-space-5);
+  margin-top: var(--fip-space-4);
 }
 
-.sectionTitle {
-  margin: 0 0 var(--fip-space-3);
-  color: var(--fip-amber);
-  font-size: var(--fip-text-xs);
-  font-weight: 600;
-  letter-spacing: var(--fip-tracking-label);
-  text-transform: uppercase;
-}
-
-/* Six cards, two per row on phones, three on wider screens; every card
+/* Four cards: two by two on phones, one row on wider screens; every card
    the same size. */
 .actions {
   display: grid;
@@ -160,7 +147,7 @@
 
 @media (min-width: 700px) {
   .actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

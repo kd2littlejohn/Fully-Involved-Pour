@@ -53,11 +53,10 @@ describe('LegacyBottleCard', () => {
     mockChangeLegacyBottle.mockReset().mockResolvedValue(undefined)
   })
 
-  it('features the designated bottle with its real photo, story and status, finished included', () => {
+  it('features the designated bottle with its real photo and story, finished included', () => {
     const { container } = renderCard([blantons, weller])
     expect(screen.getByRole('heading', { name: "Blanton's Original" })).toBeInTheDocument()
     expect(screen.getByText('“First bourbon I ever loved”')).toBeInTheDocument()
-    expect(screen.getByText('Buffalo Trace · Finished')).toBeInTheDocument()
     const photos = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
     expect(photos).toContain('https://example.com/blantons.jpg')
   })
@@ -71,7 +70,7 @@ describe('LegacyBottleCard', () => {
       legacyDate: '2019-06-14',
     }
     renderCard([withStory])
-    await userEvent.click(screen.getByRole('button', { name: 'Open Story' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Open Story/ }))
     const dialog = screen.getByRole('dialog', { hidden: true })
     expect(
       within(dialog).getByRole('heading', {
@@ -95,7 +94,7 @@ describe('LegacyBottleCard', () => {
 
   it('Edit from the full story opens the editor prefilled', async () => {
     renderCard([blantons])
-    await userEvent.click(screen.getByRole('button', { name: 'Open Story' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Open Story/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Edit', hidden: true }))
     expect(screen.getByRole('dialog', { hidden: true })).toHaveTextContent('Edit Legacy Story')
     expect(screen.getByLabelText('Why it matters')).toHaveValue('First bourbon I ever loved')
@@ -105,6 +104,7 @@ describe('LegacyBottleCard', () => {
     renderCard([blantons, weller])
     await userEvent.click(screen.getByRole('button', { name: 'Legacy Bottle actions' }))
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Open Story',
       'Edit Legacy Story',
       'Change Legacy Bottle',
       'View Bottle Details',
@@ -290,7 +290,8 @@ describe('LegacyBottleCard', () => {
 
   it('cycles through several Legacy Bottles', async () => {
     renderCard([blantons, { ...weller, legacyShelf: true }])
-    await userEvent.click(screen.getByRole('button', { name: /1 of 2/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Legacy Bottle actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: /1 of 2/ }))
     expect(screen.getByRole('heading', { name: 'Weller 12' })).toBeInTheDocument()
   })
 })

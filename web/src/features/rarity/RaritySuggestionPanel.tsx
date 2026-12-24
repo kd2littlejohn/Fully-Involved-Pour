@@ -63,7 +63,7 @@ export function RaritySuggestionPanel({ state, suggestion, busy, onAccept, onCho
       </p>
       <p className={styles.reason}>{suggestion.reason}</p>
       <div className={styles.actions}>
-        <Button onClick={onAccept} disabled={busy}>
+        <Button variant="secondary" onClick={onAccept} disabled={busy}>
           Accept Suggestion
         </Button>
         <Button variant="ghost" onClick={onChoose} disabled={busy}>

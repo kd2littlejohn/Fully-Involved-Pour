@@ -1,3 +1,15 @@
+## Unreleased - Simpler screens, mobile first
+
+Changed
+- **My Bar** gets to your bottles sooner: a shorter header, one count line, a compact Legacy Bottle row, then search, Add and one row of filters (All, Open, Sealed, Rare, More). Sort, Grid/List, Select, Infinity Bottle, Rarity Suggestions and Explore Whiskey are in one ••• menu. Finished, Low Fill and Uncommon are under More.
+- **Bottle cards** show photo, name, proof and one status line. Score, rarity and type are on the bottle's page.
+- **Pour detail** reads in order: score, breakdown, summary, Nose/Palate/Finish, then glass, mood and ounces on one line, with everything else below. Edit and Delete are in its ••• menu. Finish tags and Quick Pour notes, saved but never shown here, now appear.
+- **AXE** has the ask box, four cards and one insight with one button.
+- **Navigation** highlights only the active tab; AXE's flame is amber only when selected.
+- At most one filled amber button per screen; selected chips and tabs are outlined.
+
+Release notes: website only. No function, Firestore rules, index or data changes.
+
 ## Unreleased - Tasting events: synchronized glasses and graduation (Proof of Graduation)
 
 Added

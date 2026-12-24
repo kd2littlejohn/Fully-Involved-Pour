@@ -4,7 +4,6 @@ import { Button } from '../../components/ui/Button'
 import type { Bottle, Pour } from '../../data/types'
 import { usePourHub } from '../startAPour/usePourHub'
 import { useSommelier } from '../sommelier/SommelierProvider'
-import { AxeSymbol } from '../sommelier/AxeMark'
 import { AxeInsightDetail } from './AxeInsightDetail'
 import { CATEGORY_LABEL } from './insightDisplay'
 import { useAxeInsight } from './useAxeInsight'
@@ -14,34 +13,27 @@ interface AxeInsightCardProps {
   uid: string
   bottles: Bottle[]
   pours: Pour[]
+  /** Small heading inside the card; the insight's own category by default. */
+  eyebrow?: string
 }
 
 const asOfFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
 // Home's single AXE Insight: one verified observation from the insight
 // engine (server-cached), worded by AXE when a validated explanation
-// exists, with the full evidence one tap away and follow-ups in the
-// existing AXE chat.
-export function AxeInsightCard({ uid, bottles, pours }: AxeInsightCardProps) {
+// exists. Its one button opens the full evidence, which also leads on to the
+// AXE chat.
+export function AxeInsightCard({ uid, bottles, pours, eyebrow }: AxeInsightCardProps) {
   const { view, explanation, loading, freshness } = useAxeInsight(uid, bottles, pours)
   const { askAboutInsight } = useSommelier()
   const hub = usePourHub()
   const [expanded, setExpanded] = useState(false)
   const insight = view?.selected ?? null
 
-  const brand = (
-    <div className={styles.brand}>
-      <AxeSymbol size={34} className={styles.mark} />
-      <div className={styles.brandText}>
-        <span className={styles.brandName}>AXE</span>
-      </div>
-    </div>
-  )
-
   if (loading) {
     return (
       <section className={styles.card} aria-busy="true" aria-label="AXE Insight">
-        {brand}
+        {eyebrow ? <p className={styles.category}>{eyebrow}</p> : null}
         <p className={styles.muted}>AXE is looking over your journey…</p>
       </section>
     )
@@ -51,7 +43,7 @@ export function AxeInsightCard({ uid, bottles, pours }: AxeInsightCardProps) {
     const hasPours = pours.length > 0
     return (
       <section className={styles.card} aria-label="AXE Insight">
-        {brand}
+        {eyebrow ? <p className={styles.category}>{eyebrow}</p> : null}
         <h3 className={styles.headline}>{hasPours ? 'AXE is still getting to know your palate.' : 'Your journey starts with a pour.'}</h3>
         <p className={styles.body}>
           {hasPours
@@ -78,8 +70,7 @@ export function AxeInsightCard({ uid, bottles, pours }: AxeInsightCardProps) {
 
   return (
     <section className={styles.card} aria-labelledby="axe-insight-headline">
-      {brand}
-      <p className={styles.category}>{CATEGORY_LABEL[insight.category]}</p>
+      <p className={styles.category}>{eyebrow ?? CATEGORY_LABEL[insight.category]}</p>
       <h3 id="axe-insight-headline" className={styles.headline}>
         {headline}
       </h3>
@@ -93,9 +84,6 @@ export function AxeInsightCard({ uid, bottles, pours }: AxeInsightCardProps) {
         <Button variant="secondary" onClick={() => setExpanded(true)} aria-haspopup="dialog">
           Explore Insight
         </Button>
-        <button type="button" className={styles.askAxe} aria-haspopup="dialog" onClick={() => askAboutInsight(insight.id)}>
-          Ask AXE
-        </button>
       </div>
 
       {expanded ? (

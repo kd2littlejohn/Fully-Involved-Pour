@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Button } from '../../components/ui/Button'
 import { controlClassName } from '../../components/ui/Field'
@@ -9,8 +9,7 @@ import { SignInButton } from '../../components/domain/SignInButton'
 import { useAuth } from '../../hooks/useAuth'
 import { useUserData } from '../../hooks/useUserData'
 import { getCoreBarBottles } from '../../features/coreBar/selectors'
-import { InfinityBottleButton } from '../../features/infinityBottle/InfinityBottleButton'
-import { sortBottles, SORT_OPTIONS, type SortOption } from '../../features/collection/sortBottles'
+import { sortBottles, type SortOption } from '../../features/collection/sortBottles'
 import { bottleDistilleryMatches } from '../../data/distillery/search'
 import { detectPickFlags } from '../../data/repositories/rarity'
 import { RarityDonutChart } from '../../components/ui/RarityDonutChart'
@@ -18,8 +17,8 @@ import { rarityBreakdown } from '../../features/rarity/rarityBreakdown'
 import { matchesRarityFilter, type RarityFilterValue } from '../../features/rarity/rarityFilter'
 import { selectRarityReviewQueue } from '../../features/rarity/rarityReviewQueue'
 import { RARITY_LABEL, UNCLASSIFIED_LABEL } from '../../features/rarity/rarityLevels'
-import { CollectionSummaryBar } from '../../features/collection/CollectionSummaryBar'
 import { CollectionOverview } from '../../features/collection/CollectionOverview'
+import { MyBarMenu } from '../../features/collection/MyBarMenu'
 import { MyBarHero } from '../../features/collection/MyBarHero'
 import { LegacyBottleCard } from '../../features/collection/LegacyBottleCard'
 import { QuickFilterChips } from '../../features/collection/QuickFilterChips'
@@ -37,7 +36,7 @@ import type { Bottle } from '../../data/types'
 import { AxeInlineSuggestion } from '../../features/sommelier/AxeInlineSuggestion'
 import styles from './CollectionPage.module.css'
 
-// Rarity levels the quick chips cover; any other rarity picked on the chart
+// Rarity levels the chips and the More sheet cover; any other rarity picked on the chart
 // keeps the chart open so its selection stays visible.
 const QUICK_RARITIES = new Set<RarityFilterValue>(['rare', 'uncommon'])
 
@@ -148,8 +147,6 @@ export function CollectionPage() {
       total: countForFilter('all'),
       open: countForFilter('open'),
       sealed: countForFilter('sealed'),
-      finished: countForFilter('finished'),
-      lowFill: countForFilter('low-fill'),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- countForFilter closes over the same state already listed below
     [userDoc.bottles, userDoc.pours, infinityIngredientIds, query, rarityFilter],
@@ -194,7 +191,7 @@ export function CollectionPage() {
   if (!user) {
     return (
       <>
-        <MyBarHero subtitle="Manage and explore the bottles you own." />
+        <MyBarHero />
         <EmptyState
           title="Your whiskey journey starts here."
           message="Sign in to start building your bar."
@@ -206,7 +203,7 @@ export function CollectionPage() {
 
   return (
     <>
-      <MyBarHero subtitle="Manage and explore the bottles you own." />
+      <MyBarHero />
 
       {userDoc.bottles.length === 0 ? (
         <EmptyState
@@ -216,124 +213,51 @@ export function CollectionPage() {
         />
       ) : (
         <>
-          <CollectionOverview summary={summary} defaultExpanded={rarityFilter !== null && !QUICK_RARITIES.has(rarityFilter)}>
-            <RarityDonutChart rows={rarity.rows} total={rarity.total} selected={rarityFilter} onSelect={setRarityFilter} />
-            <p className={styles.rarityDisclaimer}>
-              Rarity reflects how hard a bottle is to find — availability, allocation, and release scarcity — never how good it tastes.
-            </p>
-            <CollectionSummaryBar summary={summary} active={filter} onSelect={setFilter} />
-          </CollectionOverview>
-
-          <LegacyBottleCard bottles={userDoc.bottles} />
-
-          <div className={styles.searchRow}>
-            <div className={styles.searchField}>
-              <svg className={styles.searchIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
-              </svg>
-              <input
-                type="search"
-                className={`${controlClassName} ${styles.searchInput}`}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, distillery, type, or proof…"
-                aria-label="Search your bar"
-              />
-            </div>
-            <button type="button" className={styles.filterButton} onClick={() => setShowFilterSheet(true)} aria-label="More Filters">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" />
-              </svg>
-            </button>
+          <div className={styles.top}>
+            <CollectionOverview summary={summary} defaultExpanded={rarityFilter !== null && !QUICK_RARITIES.has(rarityFilter)}>
+              <RarityDonutChart rows={rarity.rows} total={rarity.total} selected={rarityFilter} onSelect={setRarityFilter} />
+              <p className={styles.rarityDisclaimer}>
+                Rarity reflects how hard a bottle is to find — availability, allocation, and release scarcity — never how good it tastes.
+              </p>
+            </CollectionOverview>
+            <LegacyBottleCard bottles={userDoc.bottles} />
           </div>
 
-          <QuickFilterChips filter={filter} rarity={rarityFilter} onFilterChange={setFilter} onRarityChange={setRarityFilter} />
-
-          {hasActiveFilter ? (
-            <div className={styles.activeFilterPill}>
-              <span>
-                Filtering by{' '}
-                {[filter !== 'all' ? filterLabel(filter) : null, rarityFilter ? (rarityFilter === 'unclassified' ? UNCLASSIFIED_LABEL : RARITY_LABEL[rarityFilter]) : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              <button type="button" className={styles.clearFiltersButton} onClick={clearFilters}>
-                Clear Filters
-              </button>
-            </div>
-          ) : null}
-
-          {/* Two groups that wrap to fit: view, sort and selection; then
-              the add / Infinity Bottle / rarity review / explore actions.
-              Nothing scrolls sideways or gets cut off. */}
-          <div className={styles.toolbar}>
-            <div className={styles.toolGroup}>
-              <div className={styles.viewToggle} role="group" aria-label="View as">
-                <button
-                  type="button"
-                  className={viewMode === 'grid' ? `${styles.viewButton} ${styles.viewButtonActive}` : styles.viewButton}
-                  onClick={() => setViewMode('grid')}
-                  aria-pressed={viewMode === 'grid'}
-                  aria-label="Grid view"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className={viewMode === 'list' ? `${styles.viewButton} ${styles.viewButtonActive}` : styles.viewButton}
-                  onClick={() => setViewMode('list')}
-                  aria-pressed={viewMode === 'list'}
-                  aria-label="List view"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="4" y1="6" x2="20" y2="6" />
-                    <line x1="4" y1="12" x2="20" y2="12" />
-                    <line x1="4" y1="18" x2="20" y2="18" />
-                  </svg>
-                </button>
+          <div className={styles.controls}>
+            <div className={styles.searchRow}>
+              <div className={styles.searchField}>
+                <svg className={styles.searchIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+                </svg>
+                <input
+                  type="search"
+                  className={`${controlClassName} ${styles.searchInput}`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search your bar"
+                  aria-label="Search your bar"
+                />
               </div>
-              <select
-                className={styles.sortSelect}
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOption)}
-                aria-label="Sort bottles"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {selectMode ? (
-                <Button variant="ghost" className={styles.toolButton} onClick={exitSelectMode}>
-                  Cancel
-                </Button>
-              ) : (
-                <Button variant="secondary" className={styles.toolButton} onClick={() => setSelectMode(true)}>
-                  Select
-                </Button>
-              )}
-            </div>
-            <div className={styles.toolGroup}>
-              <Button className={styles.toolButton} onClick={() => navigate('/bottles/new')}>
-                Add a Bottle
+              <Button className={styles.addButton} onClick={() => navigate('/bottles/new')} aria-label="Add a Bottle">
+                Add
               </Button>
-              <InfinityBottleButton className={styles.toolButton} />
-              {rarityReviewQueue.length > 0 ? (
-                <Button variant="secondary" className={styles.toolButton} onClick={() => navigate('/collection/rarity-review')}>
-                  Review Rarity Suggestions
-                </Button>
-              ) : null}
-              <Link to="/discover" className={styles.toolLink}>
-                Explore Whiskey
-              </Link>
+              <MyBarMenu
+                sort={sort}
+                onSortChange={setSort}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                onSelect={() => setSelectMode(true)}
+                rarityReviewCount={rarityReviewQueue.length}
+              />
             </div>
+            <QuickFilterChips
+              filter={filter}
+              rarity={rarityFilter}
+              onFilterChange={setFilter}
+              onRarityChange={setRarityFilter}
+              onMore={() => setShowFilterSheet(true)}
+            />
           </div>
 
           {selectMode ? (
@@ -352,6 +276,9 @@ export function CollectionPage() {
                 </div>
               ) : (
                 <>
+                  <Button variant="ghost" onClick={exitSelectMode}>
+                    Cancel
+                  </Button>
                   <Button variant="ghost" onClick={toggleSelectAll}>
                     {allFilteredSelected ? 'Deselect All' : 'Select All'}
                   </Button>
@@ -366,13 +293,6 @@ export function CollectionPage() {
                 </>
               )}
             </div>
-          ) : null}
-
-          {rarityFilter ? (
-            <p className={styles.resultCount}>
-              Showing {sortedBottles.length} {sortedBottles.length === 1 ? 'bottle' : 'bottles'} ·{' '}
-              {rarityFilter === 'unclassified' ? UNCLASSIFIED_LABEL : RARITY_LABEL[rarityFilter]}
-            </p>
           ) : null}
 
           {sortedBottles.length === 0 ? (
@@ -397,7 +317,7 @@ export function CollectionPage() {
                       ? 'Try a different view, or clear the filter to see everything.'
                       : 'Try a different filter, or add a bottle to this view.'
               }
-              action={hasActiveFilter ? <Button onClick={clearFilters}>Clear Filters</Button> : undefined}
+              action={hasActiveFilter ? <Button variant="secondary" onClick={clearFilters}>Clear Filters</Button> : undefined}
             />
           ) : viewMode === 'grid' ? (
             <div className={styles.grid}>
@@ -435,7 +355,10 @@ export function CollectionPage() {
             <CollectionFilterSheet
               active={filter}
               counts={Object.fromEntries(ALL_FILTERS.map((f) => [f.value, countForFilter(f.value)])) as Record<Filter, number>}
+              rarity={rarityFilter}
+              uncommonCount={userDoc.bottles.filter((b) => matchesQuery(b, query) && matchesRarityFilter(b, 'uncommon')).length}
               onSelect={setFilter}
+              onRarityChange={setRarityFilter}
               onClose={() => setShowFilterSheet(false)}
             />
           ) : null}

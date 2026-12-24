@@ -1,32 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Bottle, BottleStatus } from '../../data/types'
-import { summarizeInstanceStatuses } from '../../features/bottleInstances/selectors'
-import { bottleJourneyStage } from '../../features/collection/journeyStage'
+import type { Bottle } from '../../data/types'
 import { useUserData } from '../../hooks/useUserData'
-import { fillLevelPercent } from '../../features/bottleDetails/selectors'
-import { Badge } from '../ui/Badge'
 import { BottlePlaceholder } from '../ui/BottlePlaceholder'
-import { RarityBadge } from '../ui/RarityBadge'
 import { ChangeBottleStatusModal } from './ChangeBottleStatusModal'
+import { StatusLine } from './StatusLine'
 import styles from './BottleListRow.module.css'
 import { bottlePhotoUrl } from '../../features/photoUpload/bottlePhotoUrl'
-
-const STATUS_LABEL: Record<BottleStatus, string> = {
-  open: 'Opened',
-  sealed: 'Sealed',
-  wishlist: 'Wishlist',
-  finished: 'Finished',
-  incoming: 'Incoming',
-}
-
-const STATUS_TONE: Record<BottleStatus, 'default' | 'amber' | 'brass'> = {
-  open: 'amber',
-  sealed: 'default',
-  wishlist: 'brass',
-  finished: 'default',
-  incoming: 'brass',
-}
 
 interface BottleListRowProps {
   bottle: Bottle
@@ -37,17 +17,7 @@ interface BottleListRowProps {
 
 export function BottleListRow({ bottle, selectable = false, selected = false, onToggleSelect }: BottleListRowProps) {
   const { updateBottle } = useUserData()
-  const journeyStage = bottleJourneyStage(bottle)
   const [showStatusModal, setShowStatusModal] = useState(false)
-
-  // Same reasoning as BottleCard: one expression is one row, never one per
-  // physical bottle — a multi-instance bottle just prints a count +
-  // status breakdown instead of the single status pill, and the status
-  // picker (ambiguous once there's more than one physical bottle) doesn't
-  // open from here at all.
-  const multiInstance = (bottle.instances?.length ?? 0) > 1
-  const totalQuantity = bottle.instances?.length ?? bottle.quantity ?? 1
-  const fillPercent = multiInstance ? undefined : fillLevelPercent(bottle)
 
   const mainContent = (
     <>
@@ -62,41 +32,9 @@ export function BottleListRow({ bottle, selectable = false, selected = false, on
 
       <div className={styles.info}>
         <div className={styles.name}>{bottle.name}</div>
-        {bottle.distillery || bottle.type ? (
-          <div className={styles.distillery}>{[bottle.distillery, bottle.type].filter(Boolean).join(' · ')}</div>
-        ) : null}
+        {typeof bottle.proof === 'number' ? <div className={styles.proof}>{bottle.proof} proof</div> : null}
       </div>
     </>
-  )
-
-  const statusBadge = <Badge tone={STATUS_TONE[bottle.status]}>{STATUS_LABEL[bottle.status]}</Badge>
-
-  // Tapping the status pill opens the picker directly — kept as a plain
-  // Badge (not a button) when selectable, since the whole row's click
-  // already means "toggle selection" there.
-  const meta = (
-    <div className={styles.meta}>
-      {journeyStage ? (
-        <span className={styles.journey} style={{ color: journeyStage.color }}>
-          {journeyStage.label}
-        </span>
-      ) : null}
-      {typeof fillPercent === 'number' ? <span className={styles.fillLevel}>{fillPercent}% Full</span> : null}
-      {totalQuantity > 1 && !multiInstance ? <span className={styles.quantityBadge}>× {totalQuantity}</span> : null}
-      {multiInstance ? (
-        <span className={styles.instanceSummary}>
-          {bottle.instances!.length} bottles · {summarizeInstanceStatuses(bottle.instances!)}
-        </span>
-      ) : selectable ? (
-        statusBadge
-      ) : (
-        <button type="button" className={styles.statusButton} onClick={() => setShowStatusModal(true)}>
-          {statusBadge}
-        </button>
-      )}
-      <RarityBadge bottle={bottle} />
-      {typeof bottle.rating === 'number' ? <span className={styles.score}>{bottle.rating.toFixed(1)}</span> : null}
-    </div>
   )
 
   if (selectable) {
@@ -116,7 +54,9 @@ export function BottleListRow({ bottle, selectable = false, selected = false, on
         }}
       >
         {mainContent}
-        {meta}
+        <div className={styles.status}>
+          <StatusLine bottle={bottle} />
+        </div>
       </div>
     )
   }
@@ -126,7 +66,9 @@ export function BottleListRow({ bottle, selectable = false, selected = false, on
       <Link to={`/collection/${bottle.id}`} className={styles.rowLink}>
         {mainContent}
       </Link>
-      {meta}
+      <div className={styles.status}>
+        <StatusLine bottle={bottle} onClick={() => setShowStatusModal(true)} />
+      </div>
       {showStatusModal ? (
         <ChangeBottleStatusModal bottle={bottle} onUpdate={updateBottle} onClose={() => setShowStatusModal(false)} />
       ) : null}

@@ -4,10 +4,14 @@ import styles from './Modal.module.css'
 interface ModalProps {
   title: string
   onClose: () => void
+  /** Id of a heading in the content that names the dialog, shown in place of the title bar's own. */
+  labelledBy?: string
+  /** Shown beside the close button, e.g. an OverflowMenu. */
+  actions?: ReactNode
   children: ReactNode
 }
 
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, labelledBy, actions, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   // onClose is typically a fresh inline function every render. Keeping it out
@@ -52,11 +56,14 @@ export function Modal({ title, onClose, children }: ModalProps) {
     // button below) — not the only way to close, so the a11y linter's concern
     // about mouse-only interaction doesn't apply here.
     // oxlint-disable-next-line click-events-have-key-events no-noninteractive-element-interactions
-    <dialog ref={dialogRef} className={styles.panel} aria-labelledby="modal-title" onClick={handleClick}>
+    <dialog ref={dialogRef} className={styles.panel} aria-labelledby={labelledBy ?? 'modal-title'} onClick={handleClick}>
       <div className={styles.header}>
-        <h2 id="modal-title" className={styles.title}>
-          {title}
-        </h2>
+        {labelledBy ? null : (
+          <h2 id="modal-title" className={styles.title}>
+            {title}
+          </h2>
+        )}
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
           ×
         </button>

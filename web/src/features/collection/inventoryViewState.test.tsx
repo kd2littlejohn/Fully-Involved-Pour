@@ -108,6 +108,7 @@ describe('My Bar keeps its view across bottle details', () => {
   it('keeps search, sort and view mode after the browser Back gesture too', async () => {
     renderApp()
     await userEvent.type(searchBox(), 'weller')
+    await userEvent.click(screen.getByRole('button', { name: 'My Bar options' }))
     await userEvent.selectOptions(screen.getByLabelText('Sort bottles'), 'name-desc')
     await userEvent.click(screen.getByRole('button', { name: 'List view' }))
 
@@ -115,6 +116,7 @@ describe('My Bar keeps its view across bottle details', () => {
     await userEvent.click(screen.getByRole('button', { name: 'browser back' }))
 
     expect(searchBox().value).toBe('weller')
+    await userEvent.click(screen.getByRole('button', { name: 'My Bar options' }))
     expect((screen.getByLabelText('Sort bottles') as HTMLSelectElement).value).toBe('name-desc')
     expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('url')).toHaveTextContent('/collection?q=weller&sort=name-desc&view=list')
@@ -184,12 +186,13 @@ describe('My Bar keeps its view across bottle details', () => {
     for (const b of bottles) expect(listed(b.name)).toBe(true)
   })
 
-  it('survives a refresh: the view comes back from the URL', () => {
+  it('survives a refresh: the view comes back from the URL', async () => {
     const { unmount } = renderApp(['/collection?q=weller&view=list'])
     unmount()
     sessionStorage.clear() // a refresh in a brand-new tab, with only the URL
     renderApp(['/collection?q=weller&view=list'])
     expect(searchBox().value).toBe('weller')
+    await userEvent.click(screen.getByRole('button', { name: 'My Bar options' }))
     expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
   })
 

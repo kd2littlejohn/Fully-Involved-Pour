@@ -41,7 +41,7 @@ up behind the transparent top bar like Home's hero.
 
 | File | What it is | Canvas | Where it appears |
 | --- | --- | --- | --- |
-| `brand/axe-symbol.svg` | The gold Glencairn glass and flame only. No letters, circle or compass. | 600 × 1090, transparent | Mobile centre nav tab (46 px, in the indicator slot so its label lines up with the other tabs; no disc or ring), desktop AXE nav pill, AXE insight card, inline "Ask AXE" prompts, Home's Ask AXE quick action, the Blind reveal's Ask AXE button |
+| `brand/axe-symbol.svg` | The gold Glencairn glass and flame only. No letters, circle or compass. | 600 × 1090, transparent | Mobile centre nav tab (46 px, in the indicator slot so its label lines up with the other tabs; no disc or ring), desktop AXE nav link (both muted until selected), inline "Ask AXE" prompts, Home's Ask AXE quick action, the Blind reveal's Ask AXE button |
 | `brand/axe-wordmark-compact.svg` | Compact "AXE" wordmark with the glass and flame, no tagline | 1200 × 900, transparent | AXE chat header title, 56 px tall |
 | `brand/axe-wordmark.svg` | Full wordmark with "Your Personal Sommelier" | 1180 × 725, transparent | Not currently used; the Hub uses the hero artwork instead |
 

@@ -136,8 +136,9 @@
 }
 
 .modeButton[aria-checked='true'] {
-  background: var(--fip-amber);
-  color: var(--fip-black);
+  background: var(--fip-amber-soft);
+  border-color: var(--fip-amber);
+  color: var(--fip-amber);
 }
 
 .modeButton:focus-visible {

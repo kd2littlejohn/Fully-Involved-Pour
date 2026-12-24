@@ -1,0 +1,58 @@
+.menu {
+  flex: 0 0 auto;
+}
+
+.menu button[aria-haspopup] {
+  border-radius: var(--fip-radius-md);
+  background: var(--fip-card);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fip-space-3);
+  min-width: 254px;
+  min-height: 48px;
+  padding: 0 var(--fip-space-3);
+  color: var(--fip-cream);
+  font-size: var(--fip-text-sm);
+  font-weight: 600;
+}
+
+/* 16px text keeps iOS from zooming the page when the picker opens. */
+.select {
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: var(--fip-card);
+  color: var(--fip-cream-soft);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+}
+
+.views {
+  display: flex;
+  gap: 6px;
+}
+
+.view {
+  min-height: 44px;
+  padding: 0 var(--fip-space-4);
+  border-radius: var(--fip-radius-sm);
+  border: 1px solid var(--fip-border-subtle);
+  background: none;
+  color: var(--fip-cream-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewActive {
+  border-color: var(--fip-amber);
+  background: var(--fip-amber-soft);
+  color: var(--fip-amber);
+}

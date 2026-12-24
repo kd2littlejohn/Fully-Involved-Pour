@@ -84,7 +84,7 @@ export function SharedMomentCard({ moment, onChange, onTapBottle }: SharedMoment
       {moment.snapshot.memory ? <p className={styles.memory}>{moment.snapshot.memory}</p> : null}
 
       {isParticipant && !hasAccepted ? (
-        <Button onClick={() => void handleAccept()} disabled={accepting} className={styles.acceptButton}>
+        <Button variant="secondary" onClick={() => void handleAccept()} disabled={accepting} className={styles.acceptButton}>
           {accepting ? 'Adding…' : 'Add to My Shared Memories'}
         </Button>
       ) : null}

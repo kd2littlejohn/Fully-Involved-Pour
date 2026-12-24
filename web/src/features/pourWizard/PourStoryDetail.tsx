@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Bottle, Pour } from '../../data/types'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { ScoreRing } from '../../components/ui/ScoreRing'
-import { SpecList, type SpecRow } from '../../components/ui/SpecList'
+import { OverflowMenu } from '../../components/ui/OverflowMenu'
 import { PersonAvatar } from '../../components/ui/PersonAvatar'
 import { useUserData } from '../../hooks/useUserData'
 import { BUY_AGAIN_OPTIONS, FIP_MAX } from '../fip/scoring'
@@ -43,41 +43,122 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
   const buyAgainLabel = BUY_AGAIN_OPTIONS.find((o) => o.value === pour.buyAgain)?.label
   const tastingTags = Array.from(new Set([...pour.fip.noseAromas, ...pour.fip.palateFlavors]))
 
-  // "Poured With" gets its own avatar+name row below, not a plain text
-  // SpecList row — see the pouredWith section.
   const pouredWith = resolvePouredWith(pour, userDoc.people)
 
-  const sessionRows: SpecRow[] = []
-  if (pour.location) sessionRows.push({ label: 'Location', value: pour.location })
-  if (pour.occasion) sessionRows.push({ label: 'Occasion', value: pour.occasion })
-  if (pour.glass) sessionRows.push({ label: 'Glass', value: pour.glass })
-  if (pour.weather) sessionRows.push({ label: 'Weather', value: pour.weather })
-  if (pour.mood) sessionRows.push({ label: 'Mood', value: pour.mood })
-  if (typeof pour.ounces === 'number') sessionRows.push({ label: 'Ounces poured', value: pour.ounces })
+  const servingLine = [pour.glass, pour.mood, typeof pour.ounces === 'number' ? `${pour.ounces} oz` : undefined].filter(Boolean).join(' · ')
+  const settingLine = [pour.location, pour.occasion, pour.weather].filter(Boolean).join(' · ')
 
-  const scoreRows: SpecRow[] = [
-    { label: 'Nose', value: `${pour.fip.nose.toFixed(1)} / ${FIP_MAX.nose}` },
-    { label: 'Palate', value: `${pour.fip.palate.toFixed(1)} / ${FIP_MAX.palate}` },
-    { label: 'Finish', value: `${pour.fip.finish.toFixed(1)} / ${FIP_MAX.finish}` },
-    { label: 'Complexity & Balance', value: `${pour.fip.complexity.toFixed(1)} / ${FIP_MAX.complexity}` },
-    { label: 'Value / Buy Again', value: `${pour.fip.value.toFixed(1)} / ${FIP_MAX.value}${buyAgainLabel ? ` (${buyAgainLabel})` : ''}` },
+  // Quick Pour's optional note stands in as the summary until AXE writes one.
+  const aiSummary = pour.aiSummary?.text
+  const ownNotes = pour.notes?.trim()
+  const summary = aiSummary || ownNotes
+
+  const scores = [
+    { label: 'Nose', value: pour.fip.nose, max: FIP_MAX.nose },
+    { label: 'Palate', value: pour.fip.palate, max: FIP_MAX.palate },
+    { label: 'Finish', value: pour.fip.finish, max: FIP_MAX.finish },
+    { label: 'Complexity & Balance', value: pour.fip.complexity, max: FIP_MAX.complexity },
+    { label: `Value / Buy Again${buyAgainLabel ? ` (${buyAgainLabel})` : ''}`, value: pour.fip.value, max: FIP_MAX.value },
   ]
 
+  const senses = [
+    { label: 'Nose', tags: pour.fip.noseAromas, notes: pour.fip.noseNotes },
+    { label: 'Palate', tags: pour.fip.palateFlavors, notes: pour.fip.palateNotes },
+    { label: 'Finish', tags: pour.fip.finishTags ?? [], notes: pour.fip.finishNotes },
+  ].filter((sense) => sense.tags.length > 0 || sense.notes)
+
+  // In order: identity and score, breakdown, summary, Nose/Palate/Finish,
+  // how it was served; then the pour's extras, each only when filled in.
   return (
-    <Modal title={bottle.name} onClose={onClose}>
+    <Modal
+      title={bottle.name}
+      labelledBy="pour-detail-title"
+      onClose={onClose}
+      actions={
+        <OverflowMenu
+          label="Pour actions"
+          items={[
+            { label: 'Edit', onClick: () => setEditing(true) },
+            { label: 'Delete', tone: 'danger', onClick: () => setConfirmingDelete(true) },
+          ]}
+        />
+      }
+    >
       <div className={styles.header}>
         <ScoreRing score={pour.rating} />
         <div className={styles.headerText}>
+          <h2 id="pour-detail-title" className={styles.bottleName}>
+            {bottle.name}
+          </h2>
           <div className={styles.tierLabel}>{tier.label}</div>
           <div className={styles.date}>{dateFormatter.format(new Date(pour.date))}</div>
         </div>
       </div>
 
-      {pour.memoryPhoto?.url ? <img className={styles.memoryPhoto} src={pour.memoryPhoto.url} alt="" /> : null}
+      {confirmingDelete ? (
+        <div className={styles.confirm}>
+          <span className={styles.confirmText}>Delete this Pour Story?</span>
+          <Button variant="ghost" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button variant="secondary" onClick={handleDelete} disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Confirm Delete'}
+          </Button>
+        </div>
+      ) : null}
+
+      <dl className={`${styles.section} ${styles.scores}`} aria-label="Score breakdown">
+        {scores.map((row) => (
+          <div className={styles.scoreRow} key={row.label}>
+            <dt className={styles.scoreLabel}>{row.label}</dt>
+            <dd className={styles.scoreValue}>
+              {row.value.toFixed(1)} <span className={styles.scoreMax}>/ {row.max}</span>
+            </dd>
+            <span className={styles.scoreTrack} aria-hidden="true">
+              <span className={styles.scoreFill} style={{ width: `${Math.max(0, Math.min(100, (row.value / row.max) * 100))}%` }} />
+            </span>
+          </div>
+        ))}
+      </dl>
+
+      {summary ? (
+        <div className={styles.section}>
+          <p className={styles.summary}>{summary}</p>
+          {aiSummary ? <p className={styles.aiSummaryCaption}>FIP summarized this from your tasting notes.</p> : null}
+        </div>
+      ) : null}
+
+      {senses.length > 0 ? (
+        <div className={`${styles.section} ${styles.senses}`}>
+          <TastingGradient tags={tastingTags} />
+          {senses.map((sense) => (
+            <div key={sense.label}>
+              <h3 className={styles.heading}>{sense.label}</h3>
+              {sense.tags.length > 0 ? (
+                <div className={styles.chips}>
+                  {sense.tags.map((tag) => (
+                    <Badge key={tag} tone="brass">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
+              {sense.notes ? <p className={styles.notes}>{sense.notes}</p> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {servingLine ? <p className={`${styles.section} ${styles.serving}`}>{servingLine}</p> : null}
+
+      {pour.memoryPhoto?.url ? (
+        <div className={styles.section}>
+          <img className={styles.memoryPhoto} src={pour.memoryPhoto.url} alt="" />
+        </div>
+      ) : null}
 
       {pouredWith.length > 0 ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Poured With</h3>
+        <Extra title="Poured With">
           <div className={styles.peopleRow}>
             {pouredWith.map((ref, index) => {
               const person = ref.personId ? userDoc.people.find((p) => p.id === ref.personId) : undefined
@@ -89,109 +170,41 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
               )
             })}
           </div>
-        </div>
+        </Extra>
       ) : null}
 
-      {pour.aiSummary?.text ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Your Pour</h3>
-          <p className={styles.notes}>{pour.aiSummary.text}</p>
-          <p className={styles.aiSummaryCaption}>FIP summarized this from your tasting notes.</p>
-        </div>
-      ) : null}
-
-      {tastingTags.length > 0 ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Tasting Notes</h3>
-          <TastingGradient tags={tastingTags} />
-        </div>
-      ) : null}
-
-      {sessionRows.length > 0 ? (
-        <div className={styles.section}>
-          <SpecList rows={sessionRows} />
-        </div>
-      ) : null}
-
-      <div className={styles.section}>
-        <SpecList rows={scoreRows} />
-      </div>
-
-      {pour.fip.noseAromas.length > 0 || pour.fip.noseNotes ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Nose</h3>
-          {pour.fip.noseAromas.length > 0 ? (
-            <div className={styles.chips}>
-              {pour.fip.noseAromas.map((a) => (
-                <Badge key={a} tone="brass">
-                  {a}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-          {pour.fip.noseNotes ? <p className={styles.notes}>{pour.fip.noseNotes}</p> : null}
-        </div>
-      ) : null}
-
-      {pour.fip.palateFlavors.length > 0 || pour.fip.palateNotes ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Palate</h3>
-          {pour.fip.palateFlavors.length > 0 ? (
-            <div className={styles.chips}>
-              {pour.fip.palateFlavors.map((f) => (
-                <Badge key={f} tone="brass">
-                  {f}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-          {pour.fip.palateNotes ? <p className={styles.notes}>{pour.fip.palateNotes}</p> : null}
-        </div>
-      ) : null}
-
-      {pour.fip.finishNotes ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Finish</h3>
-          <p className={styles.notes}>{pour.fip.finishNotes}</p>
-        </div>
+      {settingLine ? (
+        <Extra title="Setting">
+          <p className={styles.notes}>{settingLine}</p>
+        </Extra>
       ) : null}
 
       {pour.fip.complexityNotes ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>Complexity & Balance</h3>
+        <Extra title="Complexity & Balance">
           <p className={styles.notes}>{pour.fip.complexityNotes}</p>
-        </div>
+        </Extra>
+      ) : null}
+
+      {aiSummary && ownNotes ? (
+        <Extra title="Your Notes">
+          <p className={styles.notes}>{ownNotes}</p>
+        </Extra>
       ) : null}
 
       {pour.memory ? (
-        <div className={styles.section}>
-          <h3 className={styles.heading}>The Memory</h3>
+        <Extra title="The Memory">
           <p className={styles.memory}>{pour.memory}</p>
-        </div>
+        </Extra>
       ) : null}
-
-      <div className={styles.actions}>
-        {confirmingDelete ? (
-          <div className={styles.confirm}>
-            <span className={styles.confirmText}>Delete this Pour Story?</span>
-            <Button variant="ghost" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
-              Cancel
-            </Button>
-            <Button variant="secondary" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Deleting…' : 'Confirm Delete'}
-            </Button>
-          </div>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={() => setConfirmingDelete(true)}>
-              Delete
-            </Button>
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-          </>
-        )}
-      </div>
     </Modal>
+  )
+}
+
+function Extra({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className={styles.section}>
+      <h3 className={styles.heading}>{title}</h3>
+      {children}
+    </div>
   )
 }

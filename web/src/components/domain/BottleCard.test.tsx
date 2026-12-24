@@ -117,7 +117,7 @@ describe('BottleCard', () => {
     mockData([sealed])
     renderCard(sealed)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Sealed/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Opened' }))
 
     expect(mockUpdateBottle).toHaveBeenCalledWith('b3', { status: 'open', openedDate: expect.any(String) })
@@ -127,7 +127,7 @@ describe('BottleCard', () => {
     mockData([eagleRare])
     renderCard(eagleRare)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Opened' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Open/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Finished' }))
 
     expect(mockUpdateBottle).toHaveBeenCalledWith('b1', { status: 'finished', finishedDate: expect.any(String) })
@@ -143,39 +143,26 @@ describe('BottleCard', () => {
     expect(screen.getByText('Edit Bottle Page')).toBeInTheDocument()
   })
 
-  it('shows the score with its FIP tier label when the bottle has a rating', () => {
-    mockData([eagleRare])
-    renderCard(eagleRare)
-    expect(screen.getByText('9.2')).toBeInTheDocument()
-    expect(screen.getByText('Fully Involved')).toBeInTheDocument()
+  it('keeps score, type and rarity off the card, for Bottle Details', () => {
+    const full: Bottle = { ...eagleRare, type: 'Bourbon', proof: 90, rarity: 'rare', raritySource: 'manual' }
+    mockData([full])
+    renderCard(full)
+    expect(screen.getByText('90 proof')).toBeInTheDocument()
+    for (const text of ['9.2', 'Fully Involved', /Bourbon/, 'Rare']) expect(screen.queryByText(text)).not.toBeInTheDocument()
   })
 
-  it('shows no score badge when the bottle has no rating yet', () => {
-    const unrated: Bottle = { id: 'b4', name: 'Wild Turkey 101', status: 'sealed' }
-    mockData([unrated])
-    renderCard(unrated)
-    expect(screen.queryByText('9.2')).not.toBeInTheDocument()
-  })
-
-  it('shows type and proof when present', () => {
-    const withDetails: Bottle = { ...eagleRare, type: 'Bourbon', proof: 90 }
-    mockData([withDetails])
-    renderCard(withDetails)
-    expect(screen.getByText('90 Proof · Bourbon')).toBeInTheDocument()
-  })
-
-  it('shows a fill-level bar for a single open bottle with a recorded fill level', () => {
+  it('shows the fill level in the status line of an open bottle', () => {
     const withFill: Bottle = { ...eagleRare, fillLevel: 'quarter' }
     mockData([withFill])
     renderCard(withFill)
-    expect(screen.getByRole('progressbar', { name: 'Fill level' })).toHaveAttribute('aria-valuenow', '25')
+    expect(screen.getByText('Open · 25% full')).toBeInTheDocument()
   })
 
-  it('shows the fill-level bar for opened bottles only', () => {
+  it('shows the fill level for opened bottles only', () => {
     const sealed: Bottle = { ...eagleRare, status: 'sealed', fillLevel: 'full' }
     mockData([sealed])
     renderCard(sealed)
-    expect(screen.queryByRole('progressbar', { name: 'Fill level' })).not.toBeInTheDocument()
+    expect(screen.getByText('Sealed')).toBeInTheDocument()
   })
 
   it('shows a batch identifier from the name as its own line', () => {
@@ -186,11 +173,11 @@ describe('BottleCard', () => {
     expect(screen.getByText('Batch 25A')).toBeInTheDocument()
   })
 
-  it('shows a quantity badge for a plain bottle with quantity greater than one', () => {
+  it('shows the quantity in the status line for a plain bottle with quantity greater than one', () => {
     const multiQty: Bottle = { ...eagleRare, quantity: 3 }
     mockData([multiQty])
     renderCard(multiQty)
-    expect(screen.getByText('× 3')).toBeInTheDocument()
+    expect(screen.getByText('Open · 3 bottles')).toBeInTheDocument()
   })
 
   it('offers Update Fill Level for a single open bottle, and toggles it via the menu', async () => {
@@ -263,9 +250,8 @@ describe('BottleCard — multiple physical bottles', () => {
     renderCard(multi)
 
     expect(screen.getAllByText(multi.name)).toHaveLength(1)
-    expect(screen.getByText('3 bottles')).toBeInTheDocument()
-    expect(screen.getByText('1 Open · 2 Sealed')).toBeInTheDocument()
-    expect(screen.queryByText('Opened')).not.toBeInTheDocument()
+    expect(screen.getByText('3 bottles · 1 Open · 2 Sealed')).toBeInTheDocument()
+    expect(screen.queryByText('Open')).not.toBeInTheDocument()
   })
 
   it('shows "3 Sealed" when none are open, and "1 Open · 1 Sealed · 1 Finished" with a mix', () => {
@@ -280,7 +266,7 @@ describe('BottleCard — multiple physical bottles', () => {
     }
     mockData([allSealed])
     const { rerender } = renderCard(allSealed)
-    expect(screen.getByText('3 Sealed')).toBeInTheDocument()
+    expect(screen.getByText('3 bottles · 3 Sealed')).toBeInTheDocument()
 
     const mixed: Bottle = {
       ...eagleRare,
@@ -297,7 +283,7 @@ describe('BottleCard — multiple physical bottles', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('1 Open · 1 Sealed · 1 Finished')).toBeInTheDocument()
+    expect(screen.getByText('3 bottles · 1 Open · 1 Sealed · 1 Finished')).toBeInTheDocument()
   })
 
   it('does not offer the status-change picker on a multi-instance card', async () => {
@@ -314,13 +300,13 @@ describe('BottleCard — multiple physical bottles', () => {
     // The single-status button (which opens ChangeBottleStatusModal) is
     // gone entirely — status is ambiguous once there's more than one
     // physical bottle, and is only ever changed per instance elsewhere.
-    expect(document.querySelector('[class*="statusButton"]')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Change status/ })).not.toBeInTheDocument()
   })
 
   it('renders the normal single status pill unchanged for a plain quantity=1 bottle', () => {
     mockData([eagleRare])
     renderCard(eagleRare)
-    expect(screen.getByText('Opened')).toBeInTheDocument()
+    expect(screen.getByText('Open')).toBeInTheDocument()
     expect(screen.queryByText(/bottles$/)).not.toBeInTheDocument()
   })
 })

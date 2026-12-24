@@ -141,8 +141,9 @@
 }
 
 .unitButtonActive {
-  background: var(--fip-amber);
-  color: var(--fip-black);
+  background: var(--fip-amber-soft);
+  border-color: var(--fip-amber);
+  color: var(--fip-amber);
 }
 
 .applyAllRow {
@@ -209,9 +210,9 @@
 }
 
 .quickButtonActive {
-  background: var(--fip-amber);
+  background: var(--fip-amber-soft);
   border-color: var(--fip-amber);
-  color: var(--fip-black);
+  color: var(--fip-amber);
   font-weight: 600;
 }
 

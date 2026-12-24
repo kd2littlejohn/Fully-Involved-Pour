@@ -515,8 +515,9 @@
 }
 
 .viewTab[aria-selected='true'] {
-  background: var(--fip-amber);
-  color: var(--fip-black);
+  background: var(--fip-amber-soft);
+  border-color: var(--fip-amber);
+  color: var(--fip-amber);
 }
 
 .viewTab:focus-visible {

@@ -92,7 +92,7 @@ export function FriendRequestCard({ request, direction, onChange }: FriendReques
       </div>
       {direction === 'incoming' ? (
         <div className={styles.actions}>
-          <Button onClick={() => void handleAccept()} disabled={acting} className={styles.actionButton}>
+          <Button variant="secondary" onClick={() => void handleAccept()} disabled={acting} className={styles.actionButton}>
             Accept
           </Button>
           <Button variant="ghost" onClick={() => void handleDecline()} disabled={acting} className={styles.actionButton}>

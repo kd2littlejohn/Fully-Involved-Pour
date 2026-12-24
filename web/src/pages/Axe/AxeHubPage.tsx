@@ -17,7 +17,7 @@ interface AxeHubLocationState {
 
 // The AXE Hub: the centre tab. A personal front door to everything AXE and
 // every Pour workflow. Each card opens what already exists (the Pour menu,
-// What Should I Pour?, Your Palate, My Bar, Discover, the AXE chat), the
+// What Should I Pour?, Your Palate, Discover), the
 // question box sends into that same chat, and the insight is Home's cached
 // AXE Insight. The Hub generates nothing on its own, so it renders and
 // every card works the same when AI services are down.
@@ -92,7 +92,7 @@ export function AxeHubPage() {
         <HubCard icon={ICONS.pour} title="Start a Pour" subtitle="Capture your experience." onClick={pourMenu.open} haspopup />
         <WhatShouldIPourButton
           renderTrigger={(open) => (
-            <HubCard icon={ICONS.compass} title="What Should I Pour?" subtitle="Find the right bottle for the moment." onClick={open} haspopup />
+            <HubCard icon={ICONS.compass} title="What Should I Pour?" subtitle="Find the right bottle." onClick={open} haspopup />
           )}
         />
         <HubCard
@@ -101,18 +101,13 @@ export function AxeHubPage() {
           subtitle="Understand your preferences."
           onClick={() => navigate('/profile', { state: { scrollTo: 'palate' } })}
         />
-        <HubCard icon={ICONS.bar} title="Explore My Bar" subtitle="Rediscover your collection." onClick={() => navigate('/collection')} />
-        <HubCard icon={ICONS.discover} title="Discover Something New" subtitle="Explore beyond your collection." onClick={() => navigate('/discover')} />
-        <HubCard icon={ICONS.chat} title="Ask AXE" subtitle="Your personal whiskey guide." onClick={() => openAxe()} haspopup />
+        <HubCard icon={ICONS.discover} title="Discover Something New" subtitle="Go beyond your collection." onClick={() => navigate('/discover')} />
       </div>
 
       {user ? (
-        <section className={styles.insight} aria-labelledby="axe-hub-insight">
-          <h2 id="axe-hub-insight" className={styles.sectionTitle}>
-            Tonight&rsquo;s Insight
-          </h2>
-          <AxeInsightCard uid={user.uid} bottles={userDoc.bottles} pours={userDoc.pours} />
-        </section>
+        <div className={styles.insight}>
+          <AxeInsightCard uid={user.uid} bottles={userDoc.bottles} pours={userDoc.pours} eyebrow="Tonight’s Insight" />
+        </div>
       ) : null}
 
       {pourMenu.modal}
@@ -164,22 +159,10 @@ const ICONS = {
       <path d="M5 20V12M10 20V6M15 20v-9M20 20V9" />
     </svg>
   ),
-  bar: (
-    <svg {...ICON_PROPS}>
-      <path d="M8.5 3h2v3l1.5 2v12H7V8l1.5-2V3Z" />
-      <path d="M15 8h2v2l1.5 2v8h-5v-8L15 10V8Z" />
-    </svg>
-  ),
   discover: (
     <svg {...ICON_PROPS}>
       <circle cx="11" cy="11" r="6.5" />
       <path d="M20 20l-4.2-4.2M11 8v6M8 11h6" />
-    </svg>
-  ),
-  chat: (
-    <svg {...ICON_PROPS}>
-      <path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-3.9A8 8 0 1 1 20 12Z" />
-      <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
     </svg>
   ),
 }

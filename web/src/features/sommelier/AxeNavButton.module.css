@@ -12,10 +12,19 @@
   gap: var(--fip-space-1);
   min-height: 56px;
   min-width: 44px;
-  color: var(--fip-amber);
+  color: var(--fip-muted);
   font-size: var(--fip-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
+}
+
+.bottom:hover {
+  color: var(--fip-cream-soft);
+}
+
+.bottomActive,
+.bottomActive:hover {
+  color: var(--fip-amber);
 }
 
 .badge {
@@ -29,11 +38,11 @@
   left: 50%;
   bottom: -1px;
   transform: translateX(-50%);
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+  /* Muted like the other tabs until AXE is the active one. */
+  filter: grayscale(1) brightness(0.95) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
   transition: filter var(--fip-motion) var(--fip-ease);
 }
 
-.bottom:hover .badge > img,
 .bottomActive .badge > img {
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 10px rgba(228, 154, 58, 0.6));
 }
@@ -44,24 +53,35 @@
   }
 }
 
-/* Desktop header: a pill among the text links, like the old Pour pill. */
+/* Desktop header: a text link like its neighbours, with the flame beside it. */
 .top {
   display: inline-flex;
   align-items: center;
-  gap: var(--fip-space-2);
-  padding: var(--fip-space-1) var(--fip-space-4) var(--fip-space-1) var(--fip-space-2);
-  border-radius: var(--fip-radius-round);
-  border: 1px solid var(--fip-amber);
-  background: radial-gradient(circle at 30% 30%, #2a1d12 0%, #0f0c09 80%);
-  color: var(--fip-amber);
+  gap: var(--fip-space-1);
+  padding: var(--fip-space-1) 0;
+  border-bottom: 2px solid transparent;
+  color: var(--fip-muted);
   font-size: var(--fip-text-sm);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--fip-tracking-label);
   text-decoration: none;
-  transition: box-shadow var(--fip-motion) var(--fip-ease);
+  transition: color var(--fip-motion) var(--fip-ease);
 }
 
-.top:hover,
-.topActive {
-  box-shadow: 0 0 16px rgba(228, 154, 58, 0.35);
+.top > img {
+  filter: grayscale(1) brightness(0.95);
+}
+
+.top:hover {
+  color: var(--fip-cream);
+}
+
+.topActive,
+.topActive:hover {
+  color: var(--fip-amber);
+  border-color: var(--fip-amber);
+}
+
+.topActive > img {
+  filter: none;
 }

@@ -1,17 +1,30 @@
+/* Sits beside the dialog's menu and close buttons rather than under them;
+   the padding keeps text clear and taps pass through to the buttons. */
 .header {
   display: flex;
   align-items: center;
   gap: var(--fip-space-4);
-  margin-bottom: var(--fip-space-5);
+  margin-top: calc(-44px - var(--fip-space-4));
+  padding-right: 100px;
+  pointer-events: none;
+}
+
+.bottleName {
+  margin: 0 0 var(--fip-space-1);
+  font-family: var(--fip-font-display);
+  font-size: var(--fip-text-xl);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .headerText {
   flex: 1;
+  min-width: 0;
 }
 
 .tierLabel {
-  font-family: var(--fip-font-display);
-  font-size: var(--fip-text-lg);
+  color: var(--fip-amber);
+  font-weight: 600;
 }
 
 .date {
@@ -26,7 +39,6 @@
   border-radius: var(--fip-radius-lg);
   object-fit: cover;
   object-position: center;
-  margin-bottom: var(--fip-space-5);
 }
 
 .peopleRow {
@@ -48,7 +60,69 @@
 }
 
 .section {
-  margin-bottom: var(--fip-space-6);
+  margin: var(--fip-space-4) 0 0;
+  padding-top: var(--fip-space-4);
+  border-top: 1px solid var(--fip-border-subtle);
+}
+
+.scores {
+  display: grid;
+  gap: var(--fip-space-2);
+}
+
+.scoreRow {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: var(--fip-space-3);
+  font-size: 0.8125rem;
+}
+
+.scoreLabel {
+  color: var(--fip-cream-soft);
+}
+
+.scoreValue {
+  grid-column: 3;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.scoreMax {
+  color: var(--fip-muted);
+  font-weight: 400;
+}
+
+.scoreTrack {
+  grid-area: 1 / 2;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--fip-radius-round);
+  background: var(--fip-border-subtle);
+}
+
+.scoreFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fip-copper);
+}
+
+.summary {
+  margin: 0;
+  line-height: var(--fip-leading-copy);
+}
+
+.senses {
+  display: grid;
+  gap: var(--fip-space-4);
+}
+
+.serving {
+  color: var(--fip-cream-soft);
+  font-size: var(--fip-text-sm);
+  text-align: center;
 }
 
 .heading {
@@ -81,22 +155,16 @@
   line-height: var(--fip-leading-copy);
 }
 
-.actions {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--fip-space-3);
-  margin-top: var(--fip-space-6);
-  padding-top: var(--fip-space-4);
-  border-top: 1px solid var(--fip-border-subtle);
-}
-
 .confirm {
   display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--fip-space-4);
   align-items: center;
   gap: var(--fip-space-3);
 }
 
 .confirmText {
+  flex: 1 0 100%;
   color: var(--fip-cream-soft);
   font-size: var(--fip-text-sm);
 }

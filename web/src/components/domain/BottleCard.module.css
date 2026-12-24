@@ -26,25 +26,19 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--fip-space-3);
-  padding: var(--fip-space-4);
+  padding: var(--fip-space-4) var(--fip-space-3) var(--fip-space-1);
   height: 100%;
+  box-sizing: border-box;
 }
 
 .bodyLink {
+  /* Takes the slack in a row of cards, so status lines sit level. */
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--fip-space-3);
   text-decoration: none;
   color: inherit;
-}
-
-.statusButton {
-  display: inline-flex;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
 }
 
 .menuOverlay {
@@ -92,7 +86,7 @@
 .media {
   position: relative;
   aspect-ratio: 4 / 5;
-  margin: calc(-1 * var(--fip-space-4)) calc(-1 * var(--fip-space-4)) 0;
+  margin: calc(-1 * var(--fip-space-4)) calc(-1 * var(--fip-space-3)) 0;
   border-radius: var(--fip-radius-lg) var(--fip-radius-lg) 0 0;
   overflow: hidden;
   isolation: isolate;
@@ -162,97 +156,4 @@
 .specs {
   color: var(--fip-muted);
   font-size: var(--fip-text-xs);
-}
-
-.fill {
-  display: flex;
-  align-items: center;
-  gap: var(--fip-space-2);
-}
-
-.fill > :first-child {
-  flex: 1;
-}
-
-.fillLabel {
-  flex: 0 0 auto;
-  color: var(--fip-muted);
-  font-size: var(--fip-text-xs);
-}
-
-.favoriteMark {
-  position: absolute;
-  top: var(--fip-space-3);
-  left: var(--fip-space-3);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--fip-radius-round);
-  background: rgba(17, 22, 28, 0.6);
-  color: var(--fip-amber);
-}
-
-.quantityBadge {
-  align-self: flex-start;
-  padding: 2px var(--fip-space-2);
-  border-radius: var(--fip-radius-round);
-  background: var(--fip-card-soft);
-  color: var(--fip-cream-soft);
-  font-size: var(--fip-text-xs);
-  font-weight: 600;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Compact pill badges on the card (the shared Badge/RarityBadge keep
-   their uppercase label style everywhere else). */
-.footer > span,
-.statusButton > span {
-  padding: 3px 10px;
-  border-radius: var(--fip-radius-round);
-  font-size: 0.75rem;
-  letter-spacing: 0.01em;
-  text-transform: none;
-  white-space: nowrap;
-}
-
-.instanceSummary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.instanceCount {
-  color: var(--fip-cream-soft);
-  font-size: var(--fip-text-sm);
-  font-weight: 600;
-}
-
-.instanceBreakdown {
-  color: var(--fip-muted);
-  font-size: var(--fip-text-xs);
-}
-
-.journey {
-  display: flex;
-  align-items: center;
-  gap: var(--fip-space-2);
-  font-size: var(--fip-text-xs);
-  font-weight: 600;
-  letter-spacing: var(--fip-tracking-label);
-  text-transform: uppercase;
-}
-
-.journeyDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--fip-radius-round);
 }
