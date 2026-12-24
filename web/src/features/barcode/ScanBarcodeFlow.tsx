@@ -1,4 +1,5 @@
 import { products } from './recognition'
+import { catalog, sameListing, savedOptions, whiskeyOptions } from './whiskeyCatalog'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Field, controlClassName } from '../../components/ui/Field'
@@ -25,16 +26,8 @@ import { GoogleSearchSuggestions } from './GoogleSearchSuggestions'
 import { googleMessage } from './googleMessage'
 import styles from './ScanBarcodeFlow.module.css'
 
-// Scan Barcode on Add Bottle (docs/BARCODE_POC.md → "How it works"):
-//   scan → FIP's catalog + your own saved bottles (free) → if neither knows
-//   the barcode, Google (Gemini + Search grounding) automatically → pick
-//   your release, or ask AXE / scan the front label / enter it yourself →
-//   check the details → Add to My Bar / Wishlist (continues in the Add
-//   Bottle form, which saves it) or Increase quantity / Move to My Bar on a
-//   bottle you already have (saved here, through the same inventory hooks).
-// Decoding happens on the phone. Google runs on its own only for unknown
-// barcodes (once per barcode per session); AXE only when the user asks.
-
+// The bundled catalog works independently of the signed-in FIP lookup.
+// Only explicit actions request Google or AXE. Selection opens an editable draft.
 export interface BarcodeHandoff {
   bottle: BarcodeBottle
   status: 'sealed' | 'wishlist'
@@ -43,6 +36,7 @@ export interface BarcodeHandoff {
   printedBarcode: string | null
   origin: EntryOrigin
   candidateId: string | null
+  catalogSelection?: boolean
   submitForReview: boolean
 }
 
@@ -112,8 +106,21 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
 
   const gtin13 = decoded?.normalized.gtin13 ?? null
   const bottles = userDoc.bottles
-  const options = useMemo(() => buildOptions(lookup, labelScan), [lookup, labelScan])
+  const local = useMemo(() => whiskeyOptions(gtin13), [gtin13])
   const product = products.find(p => p.code === gtin13)
+  const pictured = local.find(({ bottle }) => product && bottle.name === product.name &&
+    bottle.sizeMl === product.size && bottle.proof === product.proof)
+  const options = useMemo(() => {
+    const existing = buildOptions(lookup, labelScan)
+    for (const saved of savedOptions(bottles, gtin13)) {
+      // Reuse the inventory conflict checks for legacy bottles missing proof or size.
+      const represented = existing.some(o => o.bottleId === saved.bottleId || sameListing(o, saved) ||
+        (o.trust === 'verified' && findInBar(bottles, gtin13 ?? '', o.bottle, o.bottleId)
+          .sameRelease.some(b => b.id === saved.bottleId)))
+      if (!represented) existing.push(saved)
+    }
+    return [...existing, ...local.filter(row => row !== pictured && !existing.some(o => sameListing(o, row)))]
+  }, [lookup, labelScan, local, pictured, bottles, gtin13])
   const inBarKeys = useMemo(
     () => new Set(options.filter((o) => findInBar(bottles, gtin13 ?? '', o.bottle, o.bottleId).sameRelease.length > 0).map((o) => o.key)),
     [options, bottles, gtin13],
@@ -228,6 +235,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
 
   async function accept(result: DecodedBarcode) {
     const active = ++request.current
+    setSubmitForReview(false)
     setDecoded(result)
     setLookup(null)
     setLabelScan(null)
@@ -237,30 +245,31 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     setStep('choose')
     if (result.normalized.restricted) return
     setBusy('catalog')
-    let catalog: BarcodeLookupResult
     try {
-      catalog = await lookupBarcode(result.normalized.gtin13)
+      const online = await lookupBarcode(result.normalized.gtin13)
       if (request.current !== active) return
-      setLookup(catalog)
-    } catch (err) {
+      setLookup(online)
+    } catch {
       if (request.current !== active) return
-      setError(errorText(err, 'FIP’s catalog couldn’t be checked. You can still identify the bottle below.'))
+      setError('Online lookup unavailable. You can still use the whiskey catalog or enter details manually.')
       setBusy(null)
       return
     }
-    // Nothing in FIP's catalog or your own bottles: ask Google straight away.
-    if (catalog.status === 'no-match' && catalog.googleAvailable && !products.some(p => p.code === result.normalized.gtin13)) {
-      setBusy('google')
-      try {
-        const answer = await lookupBarcodeWithGoogle(result.normalized.gtin13)
-        if (active !== request.current) return
-        setLookup(answer)
-      } catch {
-        if (active !== request.current) return
-        setLookup({ ...catalog, google: { status: 'error', reason: 'network' } })
-      }
-    }
     setBusy(null)
+  }
+
+  async function askGoogle() {
+    if (!lookup?.googleAvailable || !gtin13 || busy || local.length || options.length) return
+    const active = ++request.current
+    setBusy('google')
+    try {
+      const answer = await lookupBarcodeWithGoogle(gtin13)
+      if (active === request.current) setLookup(answer)
+    } catch {
+      if (active === request.current) setLookup({ ...lookup, google: { status: 'error', reason: 'network' } })
+    } finally {
+      if (active === request.current) setBusy(null)
+    }
   }
 
   async function decodePhoto(file: File | undefined) {
@@ -285,6 +294,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   function scanAgain() {
     request.current++
     setBusy(null)
+    setSubmitForReview(false)
     setDecoded(null)
     setLookup(null)
     setLabelScan(null)
@@ -330,25 +340,21 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
     }
   }
 
+  function finishLookup() {
+    request.current++
+    setBusy(null)
+    setError(null)
+  }
+
   function choose(option: BarcodeOption) {
+    finishLookup()
     setSelected(option)
     setDraft(draftFromOption(option, labelScan?.axe.label ?? null))
     setStep('details')
   }
 
-  function chooseProduct() {
-    if (!product) return
-    const reference = draftFromLabel(null)
-    reference.values = {
-      ...reference.values,
-      name: product.name, proof: String(product.proof), sizeMl: String(product.size),
-    }
-    setSelected(null)
-    setDraft(reference)
-    setStep('details')
-  }
-
   function enterManually() {
+    finishLookup()
     stopCamera()
     setSelected(null)
     setDraft(draftFromLabel(labelScan?.axe.label ?? null))
@@ -364,6 +370,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
       printedBarcode: decoded ? decoded.raw.replace(/\D/g, '').replace(/^0(?=\d{13}$)/, '') : null,
       origin: selected?.origin ?? (labelScan ? 'axe-label' : 'manual'),
       candidateId: selected?.candidateId ?? null,
+      ...(selected?.trust === 'iowa' ? { catalogSelection: true } : {}),
       submitForReview: submitForReview && selected?.origin !== 'google',
     })
   }
@@ -387,7 +394,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   const google = lookup?.google
   const label = labelScan?.axe.label
   // Only for a barcode nothing in FIP matched (the case Google is for).
-  const googleNote = product && !google ? null : lookup?.status === 'matched' && !google ? null : googleMessage(google, lookup?.googleStatus)
+  const googleNote = google ? googleMessage(google, lookup?.googleStatus) : null
 
   return (
     <div className={styles.flow}>
@@ -506,7 +513,16 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
               {error}
             </p>
           ) : null}
-          {product && !busy ? (
+          {local.length > 0 && (
+            <p className={styles.hint}>
+              <a href={catalog.source} target="_blank" rel="noreferrer">{catalog.publisher}</a>
+              {' · '}Filtered whiskey listings · {catalog.reportAsOf} · <a href={catalog.license} target="_blank" rel="noreferrer">CC BY 4.0</a>
+            </p>
+          )}
+          {lookup?.googleAvailable && !google && !busy && !local.length && !options.length && (
+            <Button variant="ghost" onClick={() => void askGoogle()}>Search Google</Button>
+          )}
+          {product && pictured && (!busy || busy === 'catalog') ? (
             <section className={styles.card} aria-label="Bottle reference">
               <strong>{product.name}</strong>
               <p>{product.proof} proof · {product.size} mL · Check your label before selecting.</p>
@@ -514,21 +530,22 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
                 key={product.code} alt={product.credit + ' bottle'} src={product.image}
                 onError={(event) => { event.currentTarget.hidden = true }} />
               <a href={product.source} target="_blank" rel="noreferrer">{product.credit}</a>
-              <Button onClick={chooseProduct}>Use this bottle</Button>
+              <Button onClick={() => choose(pictured)}>Use this bottle</Button>
               <p>Review the details, then add your own photo in the bottle form.</p>
             </section>
           ) : null}
-          {busy !== 'catalog' && busy !== 'google' ? (
+          {(busy !== 'catalog' || options.length > 0) && busy !== 'google' ? (
             <BarcodeMatchList
-              emptyText={product ? "No additional catalog entries." : undefined}
+              emptyText={product ? 'No additional catalog entries.' : decoded?.normalized.restricted ? '' :
+                'Barcode read. No whiskey match found. Check the label or enter details manually.'}
               options={options}
               selectedKey={selected?.key ?? null}
               inBarKeys={inBarKeys}
               onSelect={choose}
               googleSearchEntryPoint={google?.searchEntryPoint}
-              onAskAxe={gtin13 && !decoded?.normalized.restricted && !axe ? () => void askAxe() : undefined}
+              onAskAxe={busy !== 'catalog' && gtin13 && !decoded?.normalized.restricted && !axe ? () => void askAxe() : undefined}
               askAxeBusy={busy === 'axe'}
-              onScanLabel={() => labelInputRef.current?.click()}
+              onScanLabel={busy === 'catalog' ? undefined : () => labelInputRef.current?.click()}
               scanLabelBusy={busy === 'label'}
               onManual={enterManually}
             />
@@ -541,15 +558,17 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           <h2 className={styles.heading}>Check the details</h2>
           <p className={styles.hint}>
             {selected
-              ? selected.trust === 'verified'
-                ? 'From FIP’s verified catalog.'
-                : selected.trust === 'yours'
-                  ? 'From what you saved before.'
-                  : selected.trust === 'google'
-                    ? 'A Google suggestion — not verified. Check it against your label.'
-                    : 'An AXE suggestion — not verified. Check it against your label.'
+              ? selected.trust === 'iowa'
+                ? 'Iowa catalog listing. Check the exact release against your bottle.'
+                : selected.trust === 'verified'
+                  ? 'From FIP’s verified catalog.'
+                  : selected.trust === 'yours'
+                    ? 'From what you saved before.'
+                    : selected.trust === 'google'
+                      ? 'A Google suggestion — not verified. Check it against your label.'
+                      : 'An AXE suggestion — not verified. Check it against your label.'
               : 'Enter what the label says.'}{' '}
-            Batch, barrel and proof come only from FIP’s verified catalog or your own label.
+            Confirm the size, proof and batch before saving.
           </p>
           {selected?.trust === 'google' && google?.searchEntryPoint ? <GoogleSearchSuggestions html={google.searchEntryPoint} /> : null}
           <BarcodeBottleForm draft={draft} onChange={setDraft} />

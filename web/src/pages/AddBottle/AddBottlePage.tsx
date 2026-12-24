@@ -477,6 +477,7 @@ export function AddBottlePage() {
                 }}
                 nameError={nameError ?? undefined}
                 onScanBarcode={isEditing || !addBottleFeatures.scanBarcode ? undefined : openScanner}
+                catalogSelection={barcode?.catalogSelection}
                 proofVaries={barcode?.bottle.proofVaries ?? false}
               />
               <OwnershipFieldsCard

@@ -31,6 +31,7 @@ interface EssentialFieldsCardProps {
    * label can.
    */
   proofVaries?: boolean
+  catalogSelection?: boolean
 }
 
 // How long to let typing settle before auto-firing the lookup — long enough
@@ -57,7 +58,7 @@ interface DistilleryBioState {
   info: DistilleryInfoResult | null
 }
 
-export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode, proofVaries = false }: EssentialFieldsCardProps) {
+export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode, catalogSelection, proofVaries = false }: EssentialFieldsCardProps) {
   const [lookingUp, setLookingUp] = useState(false)
   const [aiStatus, setAiStatus] = useState<string | null>(null)
   const [distilleryBio, setDistilleryBio] = useState<DistilleryBioState | null>(null)
@@ -125,7 +126,7 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
   // looked this one up."
   useEffect(() => {
     const query = values.name.trim()
-    if (query.length < 3 || lookingUp) return
+    if (catalogSelection || query.length < 3 || lookingUp) return
     if (autoLookupDoneForRef.current === query) return
     if (!hasBlankTarget(values)) return
     const timer = setTimeout(() => {

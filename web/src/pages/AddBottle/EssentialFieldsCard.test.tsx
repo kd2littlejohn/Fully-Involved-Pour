@@ -178,6 +178,13 @@ describe('EssentialFieldsCard', () => {
       vi.useRealTimers()
     })
 
+    it('keeps a catalog handoff editable without automatically requesting AI', async () => {
+      render(<EssentialFieldsCard catalogSelection values={{ ...baseValues, name: 'Catalog release' }} onChange={vi.fn()} />)
+      await vi.advanceTimersByTimeAsync(900)
+      expect(mockLookup).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: /Ask AI to fill in the rest/ })).toBeEnabled()
+    })
+
     it('fires the lookup on its own once the name settles, with no button click', async () => {
       mockLookup.mockResolvedValue({ known: true, distillery: 'Buffalo Trace' })
       const onChange = vi.fn()
