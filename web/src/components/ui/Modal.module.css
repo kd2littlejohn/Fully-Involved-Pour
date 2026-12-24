@@ -39,6 +39,10 @@
   font-size: var(--fip-text-lg);
 }
 
+.actions {
+  margin-left: auto;
+}
+
 .close {
   background: transparent;
   border: none;

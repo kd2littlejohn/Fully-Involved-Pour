@@ -1,6 +1,40 @@
+.top,
+.controls {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--fip-shell-x) var(--fip-space-3);
+}
+
+.top {
+  position: relative;
+}
+
+.top > *,
+.controls > * {
+  min-width: 0;
+}
+
+/* Count and Legacy Bottle side by side, then chips and search on one row. */
+@media (min-width: 900px) {
+  .top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--fip-space-6);
+    align-items: start;
+  }
+
+  .controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--fip-space-4);
+    padding-bottom: var(--fip-space-5);
+  }
+
+  .controls > .searchRow {
+    order: 1;
+  }
+}
+
 .rarityDisclaimer {
   margin: 0;
-  padding: 0 var(--fip-shell-x) var(--fip-space-4);
   color: var(--fip-muted);
   font-size: var(--fip-text-xs);
   line-height: var(--fip-leading-copy);
@@ -9,7 +43,6 @@
 .searchRow {
   display: flex;
   gap: var(--fip-space-2);
-  padding: 0 var(--fip-shell-x) var(--fip-space-3);
 }
 
 .searchField {
@@ -29,115 +62,15 @@
 
 .searchRow .searchInput {
   width: 100%;
-  min-height: 48px;
+  height: 44px;
+  min-height: 44px;
+  padding-block: 0;
   padding-left: calc(var(--fip-space-4) + 18px + var(--fip-space-3));
-  border-radius: var(--fip-radius-lg);
-}
-
-.filterButton {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--fip-radius-lg);
-  border: 1px solid var(--fip-border-subtle);
-  background: var(--fip-card);
-  color: var(--fip-cream-soft);
-  cursor: pointer;
-}
-
-.filterButton:hover {
-  border-color: var(--fip-border-strong);
-  color: var(--fip-cream);
-}
-
-.activeFilterPill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fip-space-3);
-  margin: 0 var(--fip-shell-x) var(--fip-space-3);
-  padding: var(--fip-space-2) var(--fip-space-3);
   border-radius: var(--fip-radius-md);
-  background: var(--fip-amber-soft);
-  border: 1px solid var(--fip-border-strong);
-  color: var(--fip-cream);
-  font-size: var(--fip-text-sm);
 }
 
-.clearFiltersButton {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 var(--fip-space-3);
-  border-radius: var(--fip-radius-round);
-  border: none;
-  background: transparent;
-  color: var(--fip-amber);
-  font-size: var(--fip-text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.resultCount {
-  padding: 0 var(--fip-shell-x) var(--fip-space-3);
-  color: var(--fip-muted);
-  font-size: var(--fip-text-sm);
-  margin: 0;
-}
-
-/* Controls wrap onto as many rows as the screen needs; the page itself
-   never scrolls sideways and no button is cut off. */
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fip-space-2) var(--fip-space-4);
-  padding: 0 var(--fip-shell-x) var(--fip-space-4);
-  min-width: 0;
-}
-
-.toolGroup {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fip-space-2);
-  min-width: 0;
-}
-
-.toolGroup > * {
+.addButton {
   flex: 0 0 auto;
-}
-
-/* The sort menu gives way first on narrow screens. */
-.toolGroup > .sortSelect {
-  flex: 1 1 140px;
-  min-width: 0;
-  max-width: 220px;
-}
-
-.toolButton {
-  min-height: 40px;
-  padding: 0 var(--fip-space-4);
-  font-size: var(--fip-text-sm);
-  white-space: nowrap;
-}
-
-.toolLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--fip-space-3);
-  color: var(--fip-amber);
-  font-size: var(--fip-text-sm);
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.toolLink:hover {
-  color: var(--fip-cream);
 }
 
 /* A deterministic 2-up grid on phones — auto-fill's column count can drift
@@ -177,51 +110,6 @@
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   }
-}
-
-.sortSelect {
-  min-height: 40px;
-  padding: 0 var(--fip-space-3);
-  border-radius: var(--fip-radius-sm);
-  border: 1px solid var(--fip-border);
-  background: var(--fip-card);
-  color: var(--fip-cream);
-  font-size: var(--fip-text-sm);
-  cursor: pointer;
-}
-
-.sortSelect:hover {
-  border-color: var(--fip-border-strong);
-}
-
-.viewToggle {
-  display: flex;
-  gap: var(--fip-space-1);
-  flex-shrink: 0;
-}
-
-.viewButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--fip-radius-sm);
-  border: 1px solid var(--fip-border);
-  background: transparent;
-  color: var(--fip-muted);
-  cursor: pointer;
-}
-
-.viewButton:hover {
-  color: var(--fip-cream);
-  border-color: var(--fip-border-strong);
-}
-
-.viewButtonActive {
-  background: var(--fip-amber);
-  border-color: var(--fip-amber);
-  color: var(--fip-black);
 }
 
 .list {

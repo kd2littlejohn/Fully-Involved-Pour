@@ -160,7 +160,7 @@ export function InfinityBottlesHomePage() {
           </div>
 
           <div className={styles.actions}>
-            <Button onClick={() => navigate(`/collection/infinity/${ib.id}/add`)}>Add to Blend</Button>
+            <Button variant="secondary" onClick={() => navigate(`/collection/infinity/${ib.id}/add`)}>Add to Blend</Button>
             <Button variant="secondary" onClick={() => navigate(`/collection/infinity/${ib.id}/tastings/new`)}>
               Log a Tasting
             </Button>
@@ -178,7 +178,7 @@ export function InfinityBottlesHomePage() {
       <InfinityBottleHeader backTo="/collection" title="Infinity Bottles" />
 
       <div className={styles.body}>
-        <Button className={styles.newButton} onClick={() => setCreating(true)}>
+        <Button variant={tab === 'active' && visible.length === 0 ? 'secondary' : 'primary'} className={styles.newButton} onClick={() => setCreating(true)}>
           + New Infinity Bottle
         </Button>
 

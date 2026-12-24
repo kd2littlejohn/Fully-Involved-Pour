@@ -37,18 +37,18 @@ export interface FilterMeta {
 }
 
 // The handful of views common enough to earn a permanent, always-visible
-// spot (the header summary tiles + the quick chip row) — everything else
+// spot in the quick chip row — everything else
 // lives in the "More Filters" sheet so the page never has to render all 15
 // as large permanent buttons (see CollectionFilterSheet).
 export const QUICK_FILTERS: FilterMeta[] = [
   { value: 'all', label: 'All', description: 'Every bottle you own.' },
   { value: 'open', label: 'Open', description: 'Bottles currently opened.' },
   { value: 'sealed', label: 'Sealed', description: 'Unopened bottles.' },
-  { value: 'finished', label: 'Finished', description: 'Bottles you’ve finished.' },
-  { value: 'low-fill', label: 'Low Fill', description: 'Open bottles running low.' },
 ]
 
 export const MORE_FILTERS: FilterMeta[] = [
+  { value: 'finished', label: 'Finished', description: 'Bottles you’ve finished.' },
+  { value: 'low-fill', label: 'Low Fill', description: 'Open bottles running low.' },
   { value: 'favorites', label: 'Favorites', description: 'Bottles you’ve marked as favorites.' },
   { value: 'wishlist', label: 'Wishlist', description: 'Bottles you don’t own yet.' },
   { value: 'incoming', label: 'Incoming', description: 'On the way, not yet in hand.' },

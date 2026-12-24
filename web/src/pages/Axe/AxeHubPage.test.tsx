@@ -81,11 +81,13 @@ describe('AxeHubPage', () => {
     }
   })
 
-  it('shows the six actions', () => {
+  it('shows exactly the four actions', () => {
     renderHub()
-    for (const name of ['Start a Pour', 'What Should I Pour?', 'Explore My Palate', 'Explore My Bar', 'Discover Something New', 'Ask AXE']) {
+    for (const name of ['Start a Pour', 'What Should I Pour?', 'Explore My Palate', 'Discover Something New']) {
       expect(screen.getByRole('button', { name: new RegExp(name.replace('?', '\\?')) })).toBeInTheDocument()
     }
+    expect(screen.queryByRole('button', { name: /Explore My Bar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ask AXE/ })).not.toBeInTheDocument()
   })
 
   it('Start a Pour opens the existing Pour menu with all five workflows', async () => {
@@ -117,16 +119,10 @@ describe('AxeHubPage', () => {
     expect(screen.getByRole('heading', { name: 'What Should I Pour?' })).toBeInTheDocument()
   })
 
-  it('routes Explore My Bar, Discover and Explore My Palate to their existing pages', async () => {
+  it('routes Discover to its existing page', async () => {
     renderHub()
-    await userEvent.click(screen.getByRole('button', { name: /Explore My Bar/ }))
-    expect(screen.getByText('At /collection')).toBeInTheDocument()
-  })
-
-  it('Ask AXE opens the existing AXE conversation', async () => {
-    renderHub()
-    await userEvent.click(screen.getByRole('button', { name: /Ask AXE/ }))
-    expect(mockOpenAxe).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: /Discover Something New/ }))
+    expect(screen.getByText('At /discover')).toBeInTheDocument()
   })
 
   it('Ask AXE anything… sends the question into the existing AXE chat', async () => {

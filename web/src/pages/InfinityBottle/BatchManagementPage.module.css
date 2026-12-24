@@ -181,7 +181,7 @@
 }
 
 .choiceActive {
-  background: var(--fip-amber);
+  background: var(--fip-amber-soft);
   border-color: var(--fip-amber);
-  color: var(--fip-black);
+  color: var(--fip-amber);
 }

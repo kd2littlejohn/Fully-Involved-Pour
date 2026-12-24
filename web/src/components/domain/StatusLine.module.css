@@ -1,0 +1,30 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--fip-space-2);
+  min-height: 44px;
+  color: var(--fip-cream-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--fip-cream);
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--fip-radius-round);
+}

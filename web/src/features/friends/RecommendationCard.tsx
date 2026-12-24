@@ -101,7 +101,7 @@ export function RecommendationCard({ recommendation, onChange, onTapBottle }: Re
       {recommendation.message ? <p className={styles.message}>&ldquo;{recommendation.message}&rdquo;</p> : null}
       {recommendation.status === 'pending' ? (
         <div className={styles.actions}>
-          <Button onClick={() => void handleAddToWishlist()} disabled={busy}>
+          <Button variant="secondary" onClick={() => void handleAddToWishlist()} disabled={busy}>
             Add to Wish List
           </Button>
           <Button variant="ghost" onClick={() => void handleDismiss()} disabled={busy}>

@@ -1,45 +1,42 @@
-/* Phones: the art at its own proportions (1236 x 736), full width, with the
-   text placed over its dark upper-left wall, where the reference puts it.
-   Sizes are a share of the hero's width so the composition holds from 320
-   to 430px. Height ~190-255px on iPhones. */
+/* A short band: the art cropped to its glass and decanter, darkened under
+   the title and faded into the page at the bottom. */
 .hero {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  aspect-ratio: 1236 / 736;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  height: 170px;
+  padding: 0 var(--fip-shell-x);
 }
 
 .art {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
+  top: 0;
+  right: 0;
+  z-index: -2;
+  width: 62%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 62%;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 80%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
-.content {
+.hero::after {
+  content: '';
   position: absolute;
   inset: 0;
-  padding: 7.5cqw var(--fip-shell-x) 0;
-}
-
-.eyebrow {
-  color: var(--fip-amber);
-  font-size: clamp(0.6875rem, 2.6cqw, 0.875rem);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--fip-black) 38%, rgba(17, 22, 28, 0) 70%);
 }
 
 .title {
-  margin: 1.2cqw 0 0;
+  margin: 0;
   font-family: var(--fip-font-display);
-  font-size: clamp(1.6rem, 8.2cqw, 2.6rem);
-  line-height: 1.02;
+  font-size: 3rem;
+  line-height: 1.1;
   color: var(--fip-cream);
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
 }
@@ -48,61 +45,26 @@
   color: var(--fip-amber);
 }
 
-.subtitle {
-  max-width: 48%;
-  margin: 2.4cqw 0 0;
-  color: var(--fip-cream-soft);
-  font-size: clamp(0.75rem, 3.5cqw, 1rem);
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
-}
-
-/* Wider screens: a fixed-height band; the art on the right, feathered on
-   its left and bottom edges, the text on the left over the dark wall. */
-@media (min-width: 700px) {
+/* With the transparent mobile top bar, the art runs up behind it, as on
+   Home and AXE; about 110px of it shows below the bar. */
+@media (max-width: 899px) {
   .hero {
-    container-type: normal;
-    aspect-ratio: auto;
-    height: clamp(300px, 32vw, 420px);
-    display: flex;
-    align-items: center;
+    align-items: flex-start;
+    height: calc(var(--fip-mobile-bar-h) + 110px);
+    margin-top: calc(-1 * var(--fip-mobile-bar-h));
+    margin-bottom: calc(-1 * var(--fip-space-6));
+    padding-top: calc(var(--fip-mobile-bar-h) + var(--fip-space-5));
   }
 
   .art {
-    left: auto;
-    right: 0;
-    width: auto;
-    max-width: 78%;
-    object-position: right center;
-    -webkit-mask-image:
-      linear-gradient(to right, transparent 0%, #000 30%),
-      linear-gradient(to bottom, transparent 0%, #000 8%, #000 82%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent 0%, #000 30%),
-      linear-gradient(to bottom, transparent 0%, #000 8%, #000 82%, transparent 100%);
-    mask-composite: intersect;
+    width: 100%;
   }
 
-  .content {
-    position: relative;
-    inset: auto;
-    padding: 0 var(--fip-shell-x);
-  }
-
-  .eyebrow {
-    font-size: var(--fip-text-sm);
+  .hero::after {
+    background: linear-gradient(90deg, rgba(17, 22, 28, 0.88), rgba(17, 22, 28, 0) 70%);
   }
 
   .title {
-    margin-top: var(--fip-space-3);
-    font-size: var(--fip-text-3xl);
-  }
-
-  .subtitle {
-    max-width: 420px;
-    margin-top: var(--fip-space-4);
-    font-size: var(--fip-text-lg);
+    font-size: 2rem;
   }
 }

@@ -1,22 +1,29 @@
-/* All five fit on one line on a standard phone; narrower screens wrap
-   them rather than scrolling sideways or cutting one off. */
+/* Always one row: all five fit a 390px phone, and a longer active filter
+   name (or a narrower screen) scrolls within the row. */
 .row {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  padding: 0 var(--fip-shell-x) var(--fip-space-4);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
 }
 
 .chip {
   flex: 0 0 auto;
-  min-height: 40px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: var(--fip-radius-round);
   border: 1px solid var(--fip-border-subtle);
   background: var(--fip-card);
   color: var(--fip-cream-soft);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fip-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     border-color var(--fip-motion) var(--fip-ease),
@@ -27,9 +34,9 @@
   border-color: var(--fip-border-strong);
 }
 
+/* Outlined, not filled: Add is the page's one filled amber button. */
 .chipActive {
-  background: var(--fip-amber);
+  background: var(--fip-amber-soft);
   border-color: var(--fip-amber);
-  color: var(--fip-black);
-  font-weight: 600;
+  color: var(--fip-amber);
 }

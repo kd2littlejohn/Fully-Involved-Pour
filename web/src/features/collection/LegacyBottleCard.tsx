@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { Bottle, BottleStatus } from '../../data/types'
+import type { Bottle } from '../../data/types'
 import { useUserData } from '../../hooks/useUserData'
 import { BottlePlaceholder } from '../../components/ui/BottlePlaceholder'
 import { Button } from '../../components/ui/Button'
@@ -15,22 +15,14 @@ import { LegacyStoryView } from './LegacyStoryView'
 import styles from './LegacyBottleCard.module.css'
 import storyStyles from './LegacyStory.module.css'
 
-const STATUS_LABEL: Record<BottleStatus, string> = {
-  open: 'Opened',
-  sealed: 'Sealed',
-  wishlist: 'Wishlist',
-  finished: 'Finished',
-  incoming: 'Incoming',
-}
-
 type Sheet = 'view' | 'edit' | 'add' | 'change' | 'remove' | null
 
-// My Bar's featured Legacy Bottle: the bottle that means the most, shown
-// with its real photo and its story. It stays in the normal inventory
-// below; this only features it. The ••• menu edits the story, moves Legacy
-// status to another bottle, or removes it — all on the bottle record
-// itself, never deleting the bottle or its history. With none designated,
-// a quiet one-line invitation instead of an empty card.
+// My Bar's featured Legacy Bottle as one compact row: its photo (opens the
+// bottle), name and story line (opens the story). It stays in the normal
+// inventory below; this only features it. The ••• menu edits the story,
+// moves Legacy status to another bottle, or removes it — all on the bottle
+// record itself, never deleting the bottle or its history. With none
+// designated, a quiet one-line invitation instead of an empty card.
 export function LegacyBottleCard({ bottles }: { bottles: Bottle[] }) {
   const { updateBottle } = useUserData()
   const navigate = useNavigate()
@@ -106,6 +98,7 @@ export function LegacyBottleCard({ bottles }: { bottles: Bottle[] }) {
   }
 
   const menuItems: OverflowMenuItem[] = [
+    { label: 'Open Story', onClick: () => setSheet('view') },
     { label: 'Edit Legacy Story', onClick: () => setSheet('edit') },
     { label: 'Change Legacy Bottle', onClick: () => setSheet('change') },
     {
@@ -122,31 +115,32 @@ export function LegacyBottleCard({ bottles }: { bottles: Bottle[] }) {
       },
     },
   ]
+  if (legacy.length > 1) {
+    menuItems.unshift({
+      label: 'Show next Legacy Bottle',
+      hint: `${position + 1} of ${legacy.length}`,
+      onClick: () => setCurrentId(legacy[(position + 1) % legacy.length]!.id),
+    })
+  }
 
   return (
     <>
       <section className={styles.card} aria-labelledby="legacy-bottle-title">
         <Link to={`/collection/${bottle.id}`} className={styles.media} aria-label={`View ${bottle.name}`}>
           {photo ? (
-            <>
-              <img className={styles.backdrop} src={photo} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-              <img className={styles.photo} src={photo} alt="" loading="lazy" decoding="async" />
-            </>
+            <img className={styles.photo} src={photo} alt="" loading="lazy" decoding="async" />
           ) : (
             <BottlePlaceholder name={bottle.name} compact />
           )}
         </Link>
 
         <div className={styles.body}>
-          <div className={styles.header}>
-            <p className={styles.eyebrow}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2l2.6 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.6 6.2 20l1.6-6.6L2.6 8.9l6.8-.6L12 2z" />
-              </svg>
-              Legacy Bottle
-            </p>
-            <OverflowMenu items={menuItems} label="Legacy Bottle actions" />
-          </div>
+          <p className={styles.eyebrow}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.6 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.6 6.2 20l1.6-6.6L2.6 8.9l6.8-.6L12 2z" />
+            </svg>
+            Legacy Bottle
+          </p>
           <h2 id="legacy-bottle-title" className={styles.name}>
             {title}
             {subtitle ? (
@@ -156,21 +150,13 @@ export function LegacyBottleCard({ bottles }: { bottles: Bottle[] }) {
               </>
             ) : null}
           </h2>
-          <p className={styles.meta}>{[bottle.distillery, STATUS_LABEL[bottle.status]].filter(Boolean).join(' · ')}</p>
-          <p className={quote ? styles.story : styles.storyEmpty}>{quote ? `“${quote}”` : 'Every pour has a story.'}</p>
-          <div className={styles.actions}>
-            <button type="button" className={styles.storyLink} onClick={() => setSheet('view')}>
-              Open Story
-            </button>
-            {legacy.length > 1 ? (
-              <button type="button" className={styles.next} onClick={() => setCurrentId(legacy[(position + 1) % legacy.length]!.id)}>
-                {position + 1} of {legacy.length}
-                <span aria-hidden="true"> ›</span>
-                <span className={styles.srOnly}> — show the next Legacy Bottle</span>
-              </button>
-            ) : null}
-          </div>
+          {/* The hit area covers the whole text block (see .story::after). */}
+          <button type="button" className={styles.story} onClick={() => setSheet('view')} aria-haspopup="dialog">
+            <span className={styles.srOnly}>Open Story: </span>
+            {quote ? `“${quote}”` : 'Every pour has a story.'}
+          </button>
         </div>
+        <OverflowMenu items={menuItems} label="Legacy Bottle actions" />
       </section>
 
       {sheet === 'view' ? <LegacyStoryView bottle={bottle} onClose={closeSheet} onEdit={() => setSheet('edit')} /> : null}

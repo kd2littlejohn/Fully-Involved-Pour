@@ -1,5 +1,6 @@
-import type { Filter } from './collectionFilters'
+import { filterLabel, QUICK_FILTERS, type Filter } from './collectionFilters'
 import type { RarityFilterValue } from '../rarity/rarityFilter'
+import { RARITY_LABEL, UNCLASSIFIED_LABEL } from '../rarity/rarityLevels'
 import styles from './QuickFilterChips.module.css'
 
 interface QuickFilterChipsProps {
@@ -7,60 +8,56 @@ interface QuickFilterChipsProps {
   rarity: RarityFilterValue
   onFilterChange: (filter: Filter) => void
   onRarityChange: (rarity: RarityFilterValue) => void
+  onMore: () => void
 }
 
-type Chip =
-  | { key: string; label: string; kind: 'all' }
-  | { key: string; label: string; kind: 'status'; value: Filter }
-  | { key: string; label: string; kind: 'rarity'; value: Exclude<RarityFilterValue, null> }
+// My Bar's one row of filters, over its two existing filter dimensions:
+// Open/Sealed set the status filter, Rare the rarity filter, so they combine
+// (e.g. Sealed + Rare). Tapping an active chip clears it; All clears both.
+// Every other view is one tap away under More, which names whichever of
+// them is active so the row always shows the whole filter.
+export function QuickFilterChips({ filter, rarity, onFilterChange, onRarityChange, onMore }: QuickFilterChipsProps) {
+  const others: string[] = []
+  if (!QUICK_FILTERS.some((f) => f.value === filter)) others.push(filterLabel(filter))
+  if (rarity !== null && rarity !== 'rare') others.push(rarity === 'unclassified' ? UNCLASSIFIED_LABEL : RARITY_LABEL[rarity])
+  const moreLabel = others.join(' · ')
 
-const CHIPS: Chip[] = [
-  { key: 'all', label: 'All', kind: 'all' },
-  { key: 'open', label: 'Open', kind: 'status', value: 'open' },
-  { key: 'sealed', label: 'Sealed', kind: 'status', value: 'sealed' },
-  { key: 'rare', label: 'Rare', kind: 'rarity', value: 'rare' },
-  { key: 'uncommon', label: 'Uncommon', kind: 'rarity', value: 'uncommon' },
-]
-
-// Shortcuts onto My Bar's two existing filter dimensions, nothing new:
-// Open/Sealed set the status filter, Rare/Uncommon the rarity filter, so
-// they combine exactly as the summary tiles and the rarity chart already
-// do (e.g. Sealed + Rare). Tapping an active chip clears it; All clears
-// both.
-export function QuickFilterChips({ filter, rarity, onFilterChange, onRarityChange }: QuickFilterChipsProps) {
-  function isActive(chip: Chip): boolean {
-    if (chip.kind === 'all') return filter === 'all' && rarity === null
-    if (chip.kind === 'status') return filter === chip.value
-    return rarity === chip.value
-  }
-
-  function handleClick(chip: Chip) {
-    if (chip.kind === 'all') {
-      onFilterChange('all')
-      onRarityChange(null)
-    } else if (chip.kind === 'status') {
-      onFilterChange(filter === chip.value ? 'all' : chip.value)
-    } else {
-      onRarityChange(rarity === chip.value ? null : chip.value)
-    }
-  }
+  const chips = [
+    {
+      label: 'All',
+      active: filter === 'all' && rarity === null,
+      onClick: () => {
+        onFilterChange('all')
+        onRarityChange(null)
+      },
+    },
+    { label: 'Open', active: filter === 'open', onClick: () => onFilterChange(filter === 'open' ? 'all' : 'open') },
+    { label: 'Sealed', active: filter === 'sealed', onClick: () => onFilterChange(filter === 'sealed' ? 'all' : 'sealed') },
+    { label: 'Rare', active: rarity === 'rare', onClick: () => onRarityChange(rarity === 'rare' ? null : 'rare') },
+  ]
 
   return (
     <div className={styles.row} role="group" aria-label="Quick filters">
-      {CHIPS.map((chip) => {
-        const active = isActive(chip)
-        return (
-          <button
-            key={chip.key}
-            type="button"
-            className={active ? `${styles.chip} ${styles.chipActive}` : styles.chip}
-            aria-pressed={active}
-            onClick={() => handleClick(chip)}
-          >
-            {chip.label}
-          </button>
-        )
-      })}
+      {chips.map((chip) => (
+        <button
+          key={chip.label}
+          type="button"
+          className={chip.active ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+          aria-pressed={chip.active}
+          onClick={chip.onClick}
+        >
+          {chip.label}
+        </button>
+      ))}
+      <button
+        type="button"
+        className={moreLabel ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+        aria-haspopup="dialog"
+        aria-label={moreLabel ? `More Filters: ${moreLabel}` : 'More Filters'}
+        onClick={onMore}
+      >
+        {moreLabel || 'More'}
+      </button>
     </div>
   )
 }

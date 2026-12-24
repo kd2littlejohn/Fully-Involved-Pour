@@ -24,8 +24,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate }
 })
 
-// Most tests exercise the summary tiles and rarity chart, which live in the
-// collapsible collection overview — expanded here unless a test opts out.
+// Many tests exercise the rarity chart, which lives in the collapsible collection overview — expanded here unless a test opts out.
 function renderCollection(initialEntries: string[] = ['/collection'], { expand = true } = {}) {
   const result = render(
     <MemoryRouter initialEntries={initialEntries}>
@@ -45,6 +44,10 @@ const bottles: Bottle[] = [
   { id: 'b5', name: 'Elmer T. Lee', status: 'incoming', createdAt: 5 },
 ]
 
+async function openBarMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'My Bar options' }))
+}
+
 describe('CollectionPage', () => {
   it('shows a sign-in prompt when signed out', () => {
     mockUseAuth.mockReturnValue({ user: null, loading: false })
@@ -60,7 +63,7 @@ describe('CollectionPage', () => {
     expect(screen.getByText('Your whiskey journey starts here.')).toBeInTheDocument()
   })
 
-  it('offers an Explore Whiskey link into Discover from the toolbar', () => {
+  it('reaches Infinity Bottle and Explore Whiskey from the menu', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
       userDoc: { bottles, pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
@@ -71,8 +74,13 @@ describe('CollectionPage', () => {
 
     renderCollection()
 
-    const discoverLink = screen.getByRole('link', { name: 'Explore Whiskey' })
-    expect(discoverLink).toHaveAttribute('href', expect.stringContaining('/discover'))
+    await openBarMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Explore Whiskey' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/discover')
+
+    await openBarMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Infinity Bottle' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/collection/infinity')
   })
 
   it('deep-links into the Opened filter via ?filter=open, for Home\'s Open Bottles "View All"', () => {
@@ -86,11 +94,11 @@ describe('CollectionPage', () => {
 
     renderCollection(['/collection?filter=open'])
 
-    expect(screen.getByRole('button', { name: /^Open:/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /^Total:/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('filters the grid by status when a summary tile is clicked', async () => {
+  it('filters the grid by status when a chip is clicked', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
       userDoc: { bottles, pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
@@ -104,12 +112,26 @@ describe('CollectionPage', () => {
     expect(screen.getByText('Eagle Rare')).toBeInTheDocument()
     expect(screen.getByText('Weller 12')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /^Sealed:/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
 
     expect(screen.getByText('Weller 12')).toBeInTheDocument()
     expect(screen.getByText('Favorite Pick')).toBeInTheDocument()
     expect(screen.queryByText('Eagle Rare')).not.toBeInTheDocument()
     expect(screen.queryByText(/Pappy 15/)).not.toBeInTheDocument()
+  })
+
+  it('offers Finished and Low Fill, once summary tiles, in the More Filters sheet', async () => {
+    mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
+    mockUseUserData.mockReturnValue({
+      userDoc: { bottles, pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
+      loading: false,
+      signedIn: true,
+    })
+    renderCollection()
+    await userEvent.click(screen.getByRole('button', { name: 'More Filters' }))
+    const sheet = within(screen.getByRole('dialog'))
+    expect(sheet.getByRole('button', { name: /^Finished/ })).toBeInTheDocument()
+    expect(sheet.getByRole('button', { name: /^Low Fill/ })).toBeInTheDocument()
   })
 
   it('filters to incoming bottles via the More Filters sheet', async () => {
@@ -174,15 +196,15 @@ describe('CollectionPage', () => {
     renderCollection()
 
     await userEvent.type(screen.getByLabelText('Search your bar'), 'buffalo trace')
-    expect(screen.getByRole('button', { name: 'Sealed: 1 bottles' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Sealed: 1 bottles' }))
+    expect(screen.getByRole('button', { name: '2 bottles, 1 open, 1 sealed. Collection insights' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
 
     expect(screen.getByText('Weller 12')).toBeInTheDocument()
     expect(screen.queryByText('Eagle Rare')).not.toBeInTheDocument() // open, not sealed
     expect(screen.queryByText('Favorite Pick')).not.toBeInTheDocument() // sealed, but no distillery match
   })
 
-  it('shows an active-filter pill with a one-tap Clear Filters action', async () => {
+  it('names an active More filter on its chip, and All clears it', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
       userDoc: { bottles, pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
@@ -192,14 +214,13 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
-    expect(screen.queryByText(/Filtering by/)).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: /^Sealed:/ }))
-    expect(screen.getByText(/Filtering by Sealed/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'More Filters' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Favorites/ }))
+    expect(screen.getByRole('button', { name: 'More Filters: Favorites' })).toBeInTheDocument()
     expect(screen.queryByText('Eagle Rare')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear Filters' }))
-    expect(screen.queryByText(/Filtering by/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getByRole('button', { name: 'More Filters' })).toBeInTheDocument()
     expect(screen.getByText('Eagle Rare')).toBeInTheDocument()
   })
 
@@ -213,7 +234,7 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
-    await userEvent.click(screen.getByRole('button', { name: /^Sealed:/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
     expect(screen.getByText('No bottles match Sealed right now.')).toBeInTheDocument()
 
     const clearButtons = screen.getAllByRole('button', { name: 'Clear Filters' })
@@ -262,7 +283,7 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
-    // Grid view by default — status renders as a Badge.
+    await openBarMenu()
     expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(screen.getByRole('button', { name: 'List view' }))
@@ -283,7 +304,8 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await openBarMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Select bottles' }))
     await userEvent.click(screen.getByRole('button', { name: 'Select All' }))
     expect(screen.getByText('5 selected')).toBeInTheDocument()
 
@@ -305,6 +327,7 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
+    await openBarMenu()
     await userEvent.selectOptions(screen.getByLabelText('Sort bottles'), 'name-asc')
 
     const hrefs = screen.getAllByRole('link').map((el) => el.getAttribute('href') ?? '')
@@ -325,7 +348,8 @@ describe('CollectionPage', () => {
     })
     renderCollection()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await openBarMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Select bottles' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Eagle Rare' }))
 
     expect(screen.getByText('1 selected')).toBeInTheDocument()
@@ -422,7 +446,7 @@ describe('CollectionPage — rarity chart and filter', () => {
 
   it('the rarity filter combines with an existing status filter', async () => {
     renderWithRarityBottles()
-    await userEvent.click(screen.getByRole('button', { name: /^Sealed:/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
     await userEvent.click(legend().getByRole('button', { name: /^Rare:/ }))
 
     // Eagle Rare is Rare but status 'open', not 'sealed' — excluded by the AND.
@@ -435,18 +459,20 @@ describe('CollectionPage — rarity chart and filter', () => {
     expect(screen.getByText('No bottles match Uncommon right now.')).toBeInTheDocument()
   })
 
-  it('shows the visible result count once a rarity filter is active', async () => {
+  it('reflects an active rarity filter in the count line', async () => {
     renderWithRarityBottles()
     await userEvent.click(legend().getByRole('button', { name: /^Rare:/ }))
-    expect(screen.getByText(/Showing 1 bottle · Rare/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^1 bottle, 1 open, 0 sealed/ })).toBeInTheDocument()
   })
 
-  it('shows the "Review Rarity Suggestions" action only when there are eligible Unclassified bottles', () => {
+  it('shows the "Rarity Suggestions" action only when there are eligible Unclassified bottles', async () => {
     renderWithRarityBottles()
-    expect(screen.getByRole('button', { name: 'Review Rarity Suggestions' })).toBeInTheDocument()
+    await openBarMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: /^Rarity Suggestions/ }))
+    expect(mockNavigate).toHaveBeenCalledWith('/collection/rarity-review')
   })
 
-  it('hides "Review Rarity Suggestions" when every owned bottle is already classified', () => {
+  it('hides "Rarity Suggestions" when every owned bottle is already classified', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
       userDoc: {
@@ -462,7 +488,8 @@ describe('CollectionPage — rarity chart and filter', () => {
       addBottle: mockAddBottle,
     })
     renderCollection()
-    expect(screen.queryByRole('button', { name: 'Review Rarity Suggestions' })).not.toBeInTheDocument()
+    await openBarMenu()
+    expect(screen.queryByRole('menuitem', { name: /Rarity Suggestions/ })).not.toBeInTheDocument()
   })
 })
 
@@ -502,14 +529,13 @@ describe('CollectionPage — compact header and quick filter chips', () => {
   it('shows total, open and sealed counts, with the rarity chart collapsed until expanded', async () => {
     renderChips()
     const summary = screen.getByRole('button', { name: '3 bottles, 1 open, 2 sealed. Collection insights' })
-    expect(summary).toHaveTextContent('1 Open · 2 Sealed')
+    expect(summary).toHaveTextContent('1 open · 2 sealed')
     expect(summary).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByTestId('rarity-legend')).not.toBeInTheDocument()
 
     await userEvent.click(summary)
     expect(summary).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByTestId('rarity-legend')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Total:/ })).toBeInTheDocument()
   })
 
   it('Open and Sealed chips set the status filter; tapping again clears it', async () => {
@@ -525,7 +551,7 @@ describe('CollectionPage — compact header and quick filter chips', () => {
     expect(chips().getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('Rare and Uncommon chips set the rarity filter and combine with status', async () => {
+  it('the Rare chip and Uncommon (under More) set the rarity filter and combine with status', async () => {
     renderChips()
     await userEvent.click(chips().getByRole('button', { name: 'Rare' }))
     expect(screen.getByText('Eagle Rare')).toBeInTheDocument()
@@ -536,7 +562,9 @@ describe('CollectionPage — compact header and quick filter chips', () => {
     expect(screen.queryByText('Eagle Rare')).not.toBeInTheDocument()
     expect(screen.getByText('Blantons')).toBeInTheDocument()
 
-    await userEvent.click(chips().getByRole('button', { name: 'Uncommon' }))
+    await userEvent.click(chips().getByRole('button', { name: 'More Filters' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Uncommon/ }))
+    expect(chips().getByRole('button', { name: 'More Filters: Uncommon' })).toBeInTheDocument()
     expect(screen.getByText('Weller 12')).toBeInTheDocument()
     expect(screen.queryByText('Blantons')).not.toBeInTheDocument()
   })
@@ -549,7 +577,7 @@ describe('CollectionPage — compact header and quick filter chips', () => {
     expect(screen.getByText('Eagle Rare')).toBeInTheDocument()
     expect(screen.getByText('Weller 12')).toBeInTheDocument()
     expect(screen.getByText('Blantons')).toBeInTheDocument()
-    expect(screen.queryByText(/Filtering by/)).not.toBeInTheDocument()
+    expect(chips().getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('keeps the chart open on load when a rarity filter the chips do not cover is in the URL', () => {

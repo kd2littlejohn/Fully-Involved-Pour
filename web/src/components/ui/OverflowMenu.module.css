@@ -39,6 +39,27 @@
   z-index: 30;
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--fip-space-1);
+  border-bottom: 1px solid var(--fip-border-subtle);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fip-space-1);
+}
+
+.hint {
+  margin-left: auto;
+  padding-left: var(--fip-space-4);
+  color: var(--fip-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .panelUp {
   top: auto;
   bottom: calc(100% + var(--fip-space-2));

@@ -1,20 +1,22 @@
 import { Modal } from '../../components/ui/Modal'
 import { MORE_FILTERS, type Filter } from './collectionFilters'
+import type { RarityFilterValue } from '../rarity/rarityFilter'
 import styles from './CollectionFilterSheet.module.css'
 
 interface CollectionFilterSheetProps {
   active: Filter
   counts: Record<Filter, number>
+  rarity: RarityFilterValue
+  uncommonCount: number
   onSelect: (filter: Filter) => void
+  onRarityChange: (rarity: RarityFilterValue) => void
   onClose: () => void
 }
 
-// Everything past the header summary's five quick tiles — Favorites,
-// Wishlist, Incoming, Core Bar, and every new inventory-intelligence view —
-// lives here instead of as more permanent buttons on the page itself (see
-// the batch's own "do not display every filter as a large permanent
-// button"). One tap picks a view and closes the sheet.
-export function CollectionFilterSheet({ active, counts, onSelect, onClose }: CollectionFilterSheetProps) {
+// Every My Bar view past the quick chips lives here instead of as more
+// permanent buttons on the page itself. One tap picks a view and closes the
+// sheet.
+export function CollectionFilterSheet({ active, counts, rarity, uncommonCount, onSelect, onRarityChange, onClose }: CollectionFilterSheetProps) {
   return (
     <Modal title="More Filters" onClose={onClose}>
       <div className={styles.list}>
@@ -39,6 +41,21 @@ export function CollectionFilterSheet({ active, counts, onSelect, onClose }: Col
             </button>
           )
         })}
+        <button
+          type="button"
+          className={rarity === 'uncommon' ? `${styles.option} ${styles.optionActive}` : styles.option}
+          aria-pressed={rarity === 'uncommon'}
+          onClick={() => {
+            onRarityChange(rarity === 'uncommon' ? null : 'uncommon')
+            onClose()
+          }}
+        >
+          <span className={styles.optionMain}>
+            <span className={styles.optionLabel}>Uncommon</span>
+            <span className={styles.optionDescription}>Bottles of uncommon rarity. Combines with other filters.</span>
+          </span>
+          <span className={styles.optionCount}>{uncommonCount}</span>
+        </button>
       </div>
     </Modal>
   )

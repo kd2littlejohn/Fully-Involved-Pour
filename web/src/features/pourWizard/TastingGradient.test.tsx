@@ -8,10 +8,9 @@ describe('TastingGradient', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('renders a legend entry for each tag', () => {
-    render(<TastingGradient tags={['Vanilla', 'Oak', 'Cherry']} />)
-    expect(screen.getByText('Vanilla')).toBeInTheDocument()
-    expect(screen.getByText('Oak')).toBeInTheDocument()
-    expect(screen.getByText('Cherry')).toBeInTheDocument()
+  it('renders only the color bar, without repeating the flavor names', () => {
+    const { container } = render(<TastingGradient tags={['Vanilla', 'Oak', 'Cherry']} />)
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByText('Vanilla')).not.toBeInTheDocument()
   })
 })

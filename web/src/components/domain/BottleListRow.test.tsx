@@ -46,31 +46,31 @@ describe('BottleListRow', () => {
     mockData([sealed])
     renderRow(sealed)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sealed' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Sealed/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Opened' }))
 
     expect(mockUpdateBottle).toHaveBeenCalledWith('b1', { status: 'open', openedDate: expect.any(String) })
   })
 
-  it('shows type alongside distillery', () => {
-    const withType: Bottle = { ...sealed, type: 'Bourbon' }
-    mockData([withType])
-    renderRow(withType)
-    expect(screen.getByText('Buffalo Trace · Bourbon')).toBeInTheDocument()
+  it('shows proof under the name', () => {
+    const withProof: Bottle = { ...sealed, proof: 90 }
+    mockData([withProof])
+    renderRow(withProof)
+    expect(screen.getByText('90 proof')).toBeInTheDocument()
   })
 
   it('shows fill percent for a single open bottle', () => {
     const open: Bottle = { ...sealed, status: 'open', fillLevel: 'half' }
     mockData([open])
     renderRow(open)
-    expect(screen.getByText('50% Full')).toBeInTheDocument()
+    expect(screen.getByText('Open · 50% full')).toBeInTheDocument()
   })
 
-  it('shows a quantity badge for a plain bottle with quantity greater than one', () => {
+  it('shows the quantity in the status line for a plain bottle with quantity greater than one', () => {
     const multiQty: Bottle = { ...sealed, quantity: 4 }
     mockData([multiQty])
     renderRow(multiQty)
-    expect(screen.getByText('× 4')).toBeInTheDocument()
+    expect(screen.getByText('Sealed · 4 bottles')).toBeInTheDocument()
   })
 
   it('renders as a selection checkbox instead of a link when selectable, with a non-interactive status pill', async () => {
@@ -79,7 +79,7 @@ describe('BottleListRow', () => {
     renderRow(sealed, { selectable: true, onToggleSelect })
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Sealed' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sealed/ })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('checkbox'))
     expect(onToggleSelect).toHaveBeenCalled()

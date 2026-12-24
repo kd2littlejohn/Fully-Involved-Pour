@@ -3,7 +3,7 @@ import { AxeSymbol } from './AxeMark'
 import styles from './AxeNavButton.module.css'
 
 interface AxeNavButtonProps {
-  /** 'bottom' = raised centre tab in the mobile bottom nav; 'top' = gold pill in the desktop header. */
+  /** 'bottom' = raised centre tab in the mobile bottom nav; 'top' = link in the desktop header. */
   variant?: 'bottom' | 'top'
 }
 

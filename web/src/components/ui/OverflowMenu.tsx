@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './OverflowMenu.module.css'
 
 export interface OverflowMenuItem {
@@ -6,6 +6,8 @@ export interface OverflowMenuItem {
   onClick: () => void
   tone?: 'default' | 'danger'
   disabled?: boolean
+  /** Quiet detail at the right edge, e.g. a count. */
+  hint?: string
 }
 
 // Room kept clear for fixed chrome at the bottom of the screen (the mobile
@@ -15,6 +17,8 @@ const BOTTOM_CHROME_PX = 96
 interface OverflowMenuProps {
   items: OverflowMenuItem[]
   label?: string
+  /** Settings shown above the items (e.g. a sort control); using them keeps the menu open. */
+  controls?: ReactNode
 }
 
 // A small "more actions" popover — closes on outside click, Escape, or
@@ -22,7 +26,7 @@ interface OverflowMenuProps {
 // this is the first, kept generic so it's reusable wherever admin-y actions
 // need to move out of the primary action row (Bottle Details now, My Bar
 // bottle cards later).
-export function OverflowMenu({ items, label = 'More actions' }: OverflowMenuProps) {
+export function OverflowMenu({ items, label = 'More actions', controls }: OverflowMenuProps) {
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -88,19 +92,23 @@ export function OverflowMenu({ items, label = 'More actions' }: OverflowMenuProp
       </button>
 
       {open ? (
-        <div ref={panelRef} className={dropUp ? `${styles.panel} ${styles.panelUp}` : styles.panel} role="menu">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className={item.tone === 'danger' ? `${styles.item} ${styles.itemDanger}` : styles.item}
-              onClick={() => handleItemClick(item)}
-              disabled={item.disabled}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div ref={panelRef} className={dropUp ? `${styles.panel} ${styles.panelUp}` : styles.panel}>
+          {controls ? <div className={styles.controls}>{controls}</div> : null}
+          <div className={styles.items} role="menu" aria-label={label}>
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className={item.tone === 'danger' ? `${styles.item} ${styles.itemDanger}` : styles.item}
+                onClick={() => handleItemClick(item)}
+                disabled={item.disabled}
+              >
+                {item.label}
+                {item.hint ? <span className={styles.hint}> {item.hint}</span> : null}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
