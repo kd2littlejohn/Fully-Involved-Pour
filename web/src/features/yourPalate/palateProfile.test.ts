@@ -101,7 +101,7 @@ describe('buildPalateProfile', () => {
       maturity: 'learning',
       categoryScores: [],
       proofAffinity: undefined,
-      topRatedFlavors: [],
+      preferredFlavors: [],
       loyalty: undefined,
       finishPreference: undefined,
       mouthfeelPreference: undefined,
@@ -146,18 +146,15 @@ describe('buildPalateProfile', () => {
     expect(profile.proofAffinity?.bucketLabel).toBe('110+ proof')
   })
 
-  it('surfaces top-rated flavor tags only once the threshold is met across multiple bottles', () => {
-    // 2 pours of b1 + 1 pour of b2 — clears both TOP_RATED_MIN_POURS (3) and
-    // TOP_RATED_MIN_BOTTLES (2 distinct bottles), so Caramel legitimately
-    // counts as preferred rather than being one bottle's repeat pours.
-    const highRated: Pour[] = [
-      pour({ id: 'hr0', bottleId: 'b1', date: daysAgo(0), rating: 9 }),
-      pour({ id: 'hr1', bottleId: 'b1', date: daysAgo(1), rating: 9 }),
-      pour({ id: 'hr2', bottleId: 'b2', date: daysAgo(2), rating: 9 }),
-    ]
-    for (const p of highRated) p.fip.palateFlavors = ['Caramel']
-    const profile = buildPalateProfile([bourbon, bourbon2], highRated)
-    expect(profile.topRatedFlavors.map((t) => t.tag)).toContain('Caramel')
+  it('reports a preferred flavor only when lower-rated pours show a real difference', () => {
+    const high = [0, 1, 2, 3, 4, 5].map((i) => pour({ id: `hr${i}`, bottleId: i % 2 ? 'b1' : 'b2', date: daysAgo(i), rating: 9 }))
+    const low = [0, 1, 2, 3, 4, 5].map((i) => pour({ id: `lr${i}`, bottleId: `x${i}`, date: daysAgo(i), rating: 6 }))
+    for (const p of high) p.fip.palateFlavors = ['Caramel', 'Oak']
+    for (const p of low) p.fip.palateFlavors = ['Oak']
+    expect(buildPalateProfile([bourbon, bourbon2], high).preferredFlavors).toEqual([])
+    const profile = buildPalateProfile([bourbon, bourbon2], [...high, ...low])
+    expect(profile.preferredFlavors.map((t) => t.tag)).not.toContain('Oak')
+    expect(profile.preferredFlavors.map((t) => t.tag)).toContain('Caramel')
   })
 
   it('leaves finish and mouthfeel preference undefined — no structured data exists to derive them from yet', () => {

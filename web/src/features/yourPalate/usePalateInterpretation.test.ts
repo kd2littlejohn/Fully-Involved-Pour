@@ -17,7 +17,7 @@ function profile(overrides: Partial<PalateProfile> = {}): PalateProfile {
     maturity: 'taking-shape',
     categoryScores: [],
     proofAffinity: undefined,
-    topRatedFlavors: [],
+    preferredFlavors: [],
     loyalty: undefined,
     finishPreference: undefined,
     mouthfeelPreference: undefined,

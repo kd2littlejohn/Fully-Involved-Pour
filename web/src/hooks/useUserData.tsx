@@ -3,12 +3,14 @@ import { updateProfile as updateAuthProfile } from 'firebase/auth'
 import { useAuth } from './useAuth'
 import { auth } from '../data/firebase'
 import type { EventGraduation } from '../features/party/graduation'
-import { EMPTY_USER_DOC, fetchUserDoc, saveUserDoc } from '../data/repositories/userDoc'
+import { EMPTY_USER_DOC, fetchUserDoc, saveUserDoc, updatePoursInTransaction } from '../data/repositories/userDoc'
 import { claimUsername as claimUsernameRepo } from '../data/repositories/username'
 import { ensureSearchableProfile, fetchProfile, saveProfile as saveProfileRepo } from '../data/repositories/profile'
 import { syncSharedCollection } from '../data/repositories/sharedCollections'
 import { readCachedUserDoc, writeCachedUserDoc } from '../data/localCache'
 import { isMockAuthEnabled } from '../data/devMode'
+import { withNormalizedTags } from '../features/flavorTaxonomy/normalizeTags'
+import { applyTagChanges, type TagChange } from '../features/flavorTaxonomy/tagCleanup'
 import { findMatchingPerson, normalizePersonName } from '../features/pourWizard/pourPeople'
 import { deletePhotoIfSafe } from '../features/photoUpload/uploadPhoto'
 import { deleteSharedMomentsForStory } from '../data/repositories/sharedMoments'
@@ -84,6 +86,8 @@ interface UserDataState {
   openNextBottleInstance: (bottleId: string) => Promise<void>
   addPour: (input: NewPourInput) => Promise<Pour | undefined>
   updatePour: (pourId: string, patch: PourPatch) => Promise<void>
+  /** Applies a reviewed flavor-tag cleanup (or its undo). Returns how many tag lists changed and how many were skipped because they had changed since. */
+  applyPourTagChanges: (changes: TagChange[]) => Promise<{ applied: number; skipped: number }>
   updatePourAiSummary: (pourId: string, aiSummary: PourAiSummary) => Promise<void>
   updatePourMemoryPhoto: (pourId: string, memoryPhoto: PourMemoryPhoto | undefined) => Promise<void>
   deletePour: (pourId: string) => Promise<void>
@@ -133,6 +137,7 @@ const UserDataContext = createContext<UserDataState>({
   openNextBottleInstance: async () => {},
   addPour: async () => undefined,
   updatePour: async () => {},
+  applyPourTagChanges: async () => ({ applied: 0, skipped: 0 }),
   updatePourAiSummary: async () => {},
   updatePourMemoryPhoto: async () => {},
   deletePour: async () => {},
@@ -665,7 +670,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const addPour = useCallback(
     async (input: NewPourInput) => {
       if (!user) return undefined
-      const pour: Pour = { ...input, id: generateId() }
+      const pour: Pour = { ...withNormalizedTags(input), id: generateId() }
       const nextPours = [...userDoc.pours, pour]
 
       // Logging a pour on a still-sealed bottle marks it opened — a real
@@ -708,7 +713,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const updatePour = useCallback(
     async (pourId: string, patch: PourPatch) => {
       if (!user) return
-      const nextPours = userDoc.pours.map((p) => (p.id === pourId ? { ...p, ...patch } : p))
+      const nextPours = userDoc.pours.map((p) => (p.id === pourId ? { ...p, ...withNormalizedTags(patch) } : p))
       const nextDoc: UserDoc = { ...userDoc, pours: nextPours }
       setUserDoc(nextDoc)
       if (mockMode) return
@@ -716,6 +721,26 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       await saveUserDoc(user.uid, { pours: nextPours })
     },
     [user, userDoc, mockMode],
+  )
+
+  // Runs against the pours as stored right now, in a transaction, not this
+  // tab's copy: a bulk edit must never write back a stale list.
+  const applyPourTagChanges = useCallback(
+    async (changes: TagChange[]) => {
+      if (!user) return { applied: 0, skipped: changes.length }
+      let result = applyTagChanges(userDocRef.current.pours, changes)
+      if (!mockMode) {
+        await updatePoursInTransaction(user.uid, (stored) => {
+          result = applyTagChanges(stored, changes)
+          return result.applied > 0 ? result.pours : undefined
+        })
+      }
+      const nextDoc: UserDoc = { ...userDocRef.current, pours: result.pours }
+      setUserDoc(nextDoc)
+      if (!mockMode) writeCachedUserDoc(user.uid, nextDoc)
+      return { applied: result.applied, skipped: result.skipped }
+    },
+    [user, mockMode],
   )
 
   // Merges in a background-generated AI tasting summary once it resolves —
@@ -1250,6 +1275,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       openNextBottleInstance,
       addPour,
       updatePour,
+      applyPourTagChanges,
       updatePourAiSummary,
       updatePourMemoryPhoto,
       deletePour,
@@ -1299,6 +1325,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       openNextBottleInstance,
       addPour,
       updatePour,
+      applyPourTagChanges,
       updatePourAiSummary,
       updatePourMemoryPhoto,
       deletePour,

@@ -6,8 +6,10 @@ import { useAuth } from '../../hooks/useAuth'
 import { useUserData } from '../../hooks/useUserData'
 import { clearUserCache } from '../../data/clearUserCache'
 import { downloadUserDataExport } from '../../features/profile/dataExport'
+import { planTagCleanup } from '../../features/flavorTaxonomy/tagCleanup'
 import { PrivacyControls } from '../../features/friends/PrivacyControls'
 import compassMark from '../../assets/compass-mark.png'
+import { FlavorTagCleanup } from './FlavorTagCleanup'
 import styles from './SettingsPage.module.css'
 
 const BACK_ICON = (
@@ -42,6 +44,13 @@ const EXPORT_ICON = (
     <path d="M12 3v12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     <path d="M4 19h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+)
+
+const TAGS_ICON = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M4 5h7l9 9-6 6-9-9V5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
   </svg>
 )
 
@@ -83,6 +92,8 @@ export function SettingsPage() {
   const { userDoc } = useUserData()
   const [expanded, setExpanded] = useState<string | null>(null)
   const [exported, setExported] = useState(false)
+
+  const messyPours = planTagCleanup(userDoc.pours, userDoc.bottles).length
 
   function toggle(id: string) {
     setExpanded((current) => (current === id ? null : id))
@@ -177,6 +188,23 @@ export function SettingsPage() {
             </span>
           </button>
         </div>
+
+        {/* Only there when there's something to clean; stays open afterwards for the result and Undo. */}
+        {messyPours > 0 || expanded === 'tags' ? (
+          <div className={styles.row}>
+            <button type="button" className={styles.rowButton} onClick={() => toggle('tags')} aria-expanded={expanded === 'tags'}>
+              <span className={styles.icon}>{TAGS_ICON}</span>
+              <span className={styles.rowText}>
+                <span className={styles.rowTitle}>Clean Up Flavor Tags</span>
+                <span className={styles.rowDescription}>
+                  {messyPours > 0 ? `${messyPours} ${messyPours === 1 ? 'pour has' : 'pours have'} repeated or untidy tags` : 'All tidy'}
+                </span>
+              </span>
+              <ChevronIcon open={expanded === 'tags'} />
+            </button>
+            {expanded === 'tags' ? <FlavorTagCleanup /> : null}
+          </div>
+        ) : null}
 
         <div className={styles.row}>
           <a className={styles.rowButton} href="mailto:support@fullyinvolvedpour.com">

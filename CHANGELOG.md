@@ -1,3 +1,15 @@
+## Unreleased - Flavor tags and counts
+
+Fixed
+- **Repeated gray flavor tags.** AI Tasting Note returns lowercase flavors, which were added next to the same flavor already picked. Tags are now saved in one spelling, once per sense.
+- **One set of flavor counts.** The insight card, AXE and Your Palate read the same per-flavor counts. AXE no longer words the counts on the card, and in chat is given them and told never to count.
+- **A flavor is only called a preference when your ratings show it**: 5 or more pours with flavor notes on each side of 8.0, and clearly more common in the higher-rated ones. Otherwise the app says what turns up often, or that there isn't enough to compare.
+
+Added
+- **Settings > Clean Up Flavor Tags**, shown only when saved pours have repeated or untidy tags. It previews every change, needs a backup download first, changes nothing but the tags shown, and has Undo.
+
+Release notes: website and backend (`askSommelier`, `syncAxeInsights`), released together. No Firestore rules or index changes. No saved data changes on release.
+
 ## Unreleased - Iowa catalog fills in bottle details
 
 Added

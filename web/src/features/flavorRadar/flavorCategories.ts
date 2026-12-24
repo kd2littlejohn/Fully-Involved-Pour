@@ -1,6 +1,7 @@
 import type { Bottle, Pour } from '../../data/types'
 import { FLAVOR_FAMILIES, findDescriptor, findFinishDescriptor, type FamilyId } from '../flavorTaxonomy/taxonomy'
 import { matchDescriptorsInText } from '../flavorTaxonomy/matching'
+import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 
 // Groups every aroma/flavor tag the app already collects (nose aromas,
 // palate flavors, finish tags, and the legacy per-bottle `flavors` field)
@@ -67,7 +68,7 @@ function newAccumulator(): FlavorAccumulator {
 // still tracked per label so ranking can prefer a deliberate chip tap over
 // a guessed free-text match, even when both are present for one label.
 function addRecord(acc: FlavorAccumulator, structuredTags: string[], texts: (string | undefined)[]): void {
-  const structuredLabels = new Set(structuredTags)
+  const structuredLabels = new Set(normalizeTags(structuredTags))
   const freeTextLabels = new Set<string>()
   for (const text of texts) {
     for (const label of matchDescriptorsInText(text)) freeTextLabels.add(label)
@@ -141,7 +142,7 @@ export function pourFlavorLabels(pour: Pour): Set<string> {
   // above) — they have no flavor labels to contribute.
   const fip = pour.fip
   if (!fip) return new Set()
-  const labels = new Set<string>([...(fip.noseAromas ?? []), ...(fip.palateFlavors ?? []), ...(fip.finishTags ?? [])])
+  const labels = new Set(normalizeTags([...(fip.noseAromas ?? []), ...(fip.palateFlavors ?? []), ...(fip.finishTags ?? [])]))
   for (const text of [fip.noseNotes, fip.palateNotes, fip.finishNotes, fip.complexityNotes]) {
     for (const label of matchDescriptorsInText(text)) labels.add(label)
   }

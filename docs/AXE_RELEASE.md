@@ -62,8 +62,9 @@ a few bottles and pours, then check each of these:
    reply should name that bottle and only cite data that is actually in the
    account.
 2. Go to Profile and ask "What does my palate say about me?" The reply should
-   match the Your Palate screen. With fewer than 2 bottles rated 8+, it must
-   not claim a flavor preference.
+   match the Your Palate screen. With fewer than 5 pours
+   with flavor notes on either side of 8.0, it must not claim a flavor
+   preference. Any flavor count it gives must match the insight card's.
 3. Close AXE and reopen it. The conversation should still be there.
 4. One request per question. Check the browser network tab: `askSommelier`
    fires only on send, never on navigation.

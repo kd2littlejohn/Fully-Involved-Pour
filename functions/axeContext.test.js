@@ -3,6 +3,7 @@ import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
 const { sanitizeAxeContext, buildAxeContext, buildAxeSystemPrompt } = require("./axeContext");
+const { computeCategoryCandidates } = require("./generated/axeInsightsEngine");
 
 const userDoc = {
   bottles: [
@@ -136,21 +137,31 @@ describe("buildAxeContext", () => {
     expect(missing).toContain("don't draw palate conclusions");
   });
 
-  it("keeps experienced and preferred flavors distinct, and forbids implying a preference without data", () => {
-    const base = { pourCount: 6, qualifyingPourCount: 6, hasBaseline: true, patterns: [], trends: [] };
-    const none = buildAxeContext(
-      userDoc,
-      sanitizeAxeContext({ screen: "palate", palate: { ...base, experiencedFlavors: ["Vanilla", "Oak"], preferredFlavors: [] } }),
-    );
-    expect(none).toContain("flavors experienced most (how often they come up — NOT a preference): Vanilla, Oak");
-    expect(none).toContain("flavors they tend to prefer: NOT ENOUGH DATA — never state or imply a flavor preference.");
+  const flavorPours = (n, prefix, rating, tags) =>
+    Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, bottleId: `${prefix}b${i}`, date: "2026-03-01", rating, fip: { noseAromas: [], palateFlavors: tags(i) } }));
+  const sixteen = flavorPours(16, "h", 8.5, (i) => (i < 14 ? ["Vanilla", "Brown Sugar", "Caramel"] : ["Vanilla"]));
 
-    const some = buildAxeContext(
-      userDoc,
-      sanitizeAxeContext({ screen: "palate", palate: { ...base, experiencedFlavors: ["Vanilla"], preferredFlavors: ["Caramel"] } }),
-    );
-    expect(some).toContain("flavors they tend to prefer (in pours rated 8+ across 2+ different bottles): Caramel");
-    expect(buildAxeSystemPrompt(some)).toContain('Only describe a flavor as something they like or prefer if it\'s listed under "flavors they tend to prefer"');
+  it("gives AXE the same per-flavor counts as the insight card, and forbids counting", () => {
+    const text = buildAxeContext({ bottles: [], pours: sixteen }, sanitizeAxeContext({ screen: "home" }));
+    const card = computeCategoryCandidates({ bottles: [], pours: sixteen, today: "2026-10-12" }, ["flavor-discovery"])["flavor-discovery"][0];
+    for (const n of [1, 2, 3]) {
+      const fact = (key) => card.facts.find((f) => f.key === key).value;
+      expect(text).toContain(`- ${fact(`flavor${n}`)}: in ${fact(`flavor${n}Bottles`)} of ${fact("topBottles")} bottles`);
+    }
+    expect(text).toContain("Vanilla: in 16 of 16 bottles");
+    expect(text).toContain("Brown Sugar: in 14 of 16 bottles");
+    expect(buildAxeSystemPrompt(text)).toContain("Never count or tally anything about flavors yourself");
+  });
+
+  it("states a flavor preference only from its own comparison, never from the client or from frequency", () => {
+    const palate = { pourCount: 16, qualifyingPourCount: 16, hasBaseline: true, patterns: [], trends: [], experiencedFlavors: ["Vanilla"], preferredFlavors: ["Caramel"] };
+    const context = (pours) => buildAxeContext({ bottles: [], pours }, sanitizeAxeContext({ screen: "palate", palate }));
+    const alone = context(sixteen);
+    expect(alone).toContain("flavors experienced most (how often they come up — NOT a preference): Vanilla");
+    expect(alone).toContain("flavors they tend to prefer: NOT ENOUGH DATA");
+    expect(context([...sixteen, ...flavorPours(16, "l", 6, () => ["Vanilla", "Brown Sugar", "Caramel"])])).toContain("NONE STANDS OUT");
+    const real = context([...sixteen, ...flavorPours(10, "l", 6, () => ["Vanilla", "Brown Sugar"])]);
+    expect(real).toContain("(clearly more common in pours rated 8.0+ than in lower ones): Caramel\n");
   });
 
   it("bounds client-supplied palate insights", () => {

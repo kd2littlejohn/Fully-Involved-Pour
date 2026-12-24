@@ -80,10 +80,8 @@ export function YourPalateSection({ bottles, pours, tastings }: YourPalateSectio
 
       {/* A distinct measurement from the "experienced" chips above — how
           often a flavor comes up says nothing about whether it's actually
-          liked. This only ever reflects pours that cleared TOP_RATED_THRESHOLD
-          across TOP_RATED_MIN_BOTTLES+ different bottles (see
-          getTopRatedFlavorTags), so one favorite bottle poured many times
-          can't masquerade as a palate-wide preference. */}
+          liked. These are clearly more common in pours rated 8+ than in lower
+          ones, across different bottles (see flavorStats.ts). */}
       {preferredFlavors.length > 0 ? (
         <div className={styles.gravitate}>
           <div className={styles.gravitateLabel}>Flavors you tend to prefer</div>

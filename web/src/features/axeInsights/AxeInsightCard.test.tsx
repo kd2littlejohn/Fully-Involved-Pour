@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bottle, Pour } from '../../data/types'
-import { reconcileInsights } from './engine'
+import { EXPLANATION_VERSION, reconcileInsights } from './engine'
 
 // The Home AXE Insight card end to end on the client: cached rendering,
 // no regeneration on mount/remount, AI wording upgrade, freshness labels,
@@ -83,7 +83,7 @@ describe('AXE Insight card', () => {
   it('renders from the cache with no server or AI call when nothing changed (mount, then remount)', async () => {
     const view = serverView()
     localStorage.setItem('fip:axeInsights:u1', JSON.stringify(view))
-    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: 1, explanation: AI }))
+    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: EXPLANATION_VERSION, explanation: AI }))
 
     const first = await renderCard()
     expect(screen.getByRole('heading', { name: AI.headline })).toBeInTheDocument()
@@ -152,7 +152,7 @@ describe('AXE Insight card', () => {
   it('opens the expanded view with verified facts, the tastings behind it, and related bottles', async () => {
     const view = serverView()
     localStorage.setItem('fip:axeInsights:u1', JSON.stringify(view))
-    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: 1, explanation: AI }))
+    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: EXPLANATION_VERSION, explanation: AI }))
     await renderCard()
     await userEvent.click(screen.getByRole('button', { name: 'Explore Insight' }))
 
@@ -172,7 +172,7 @@ describe('AXE Insight card', () => {
   it('asks AXE about the insight through the existing chat, sending only its id', async () => {
     const view = serverView()
     localStorage.setItem('fip:axeInsights:u1', JSON.stringify(view))
-    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: 1, explanation: AI }))
+    localStorage.setItem('fip:axeInsights:explanation:u1', JSON.stringify({ fingerprint: view.selectedFingerprint, version: EXPLANATION_VERSION, explanation: AI }))
     await renderCard()
     await userEvent.click(screen.getByRole('button', { name: 'Explore Insight' }))
     await userEvent.click(screen.getByRole('button', { name: 'Ask AXE About This' }))

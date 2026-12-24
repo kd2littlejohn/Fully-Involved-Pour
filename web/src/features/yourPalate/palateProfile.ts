@@ -1,15 +1,14 @@
 import type { Bottle, Pour } from '../../data/types'
 import {
   getProofAffinity,
-  getTopRatedFlavorTags,
   getLoyaltySignal,
   MIN_BUCKETS_FOR_COMPARISON,
   MIN_POURS_PER_BUCKET,
   round1,
   type ProofAffinity,
   type LoyaltyStat,
-  type FlavorPreferenceRank,
 } from './selectors'
+import { getFlavorStats, preferredFlavors, type FlavorStat } from './flavorStats'
 
 // ---------------------------------------------------------------------------
 // Qualifying pours — a pour only teaches FIP something about taste once it
@@ -105,7 +104,7 @@ export interface PalateProfile {
   maturity: PalateMaturity
   categoryScores: CategoryScore[]
   proofAffinity?: ProofAffinity
-  topRatedFlavors: FlavorPreferenceRank[]
+  preferredFlavors: FlavorStat[]
   loyalty?: LoyaltyStat
   // No structured finish-length or mouthfeel data exists on Pour yet (only a
   // numeric fip.finish score + free-text finishNotes) — deliberately left
@@ -121,7 +120,7 @@ export function buildPalateProfile(bottles: Bottle[], pours: Pour[]): PalateProf
     maturity: getPalateMaturity(qualifyingPourCount),
     categoryScores: getCategoryScores(bottles, pours),
     proofAffinity: getProofAffinity(bottles, pours),
-    topRatedFlavors: getTopRatedFlavorTags(pours),
+    preferredFlavors: preferredFlavors(getFlavorStats(pours)),
     loyalty: getLoyaltySignal(bottles, pours),
     finishPreference: undefined,
     mouthfeelPreference: undefined,

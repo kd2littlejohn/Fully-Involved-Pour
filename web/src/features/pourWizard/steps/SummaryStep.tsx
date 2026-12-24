@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/Button'
 import { FIP_MAX, buyAgainToValueScore, computeFipTotal } from '../../fip/scoring'
 import { fipTier } from '../../fip/tiers'
 import { generateTastingProfile } from '../../../data/repositories/ai'
+import { normalizeTags } from '../../flavorTaxonomy/normalizeTags'
 import { MemoryPhotoField } from '../MemoryPhotoField'
 import type { StepProps } from './StepProps'
 import styles from './SummaryStep.module.css'
@@ -33,7 +34,7 @@ export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepPro
         noseNotes: draft.noseNotes?.trim() ? draft.noseNotes : profile.nose,
         palateNotes: draft.palateNotes?.trim() ? draft.palateNotes : profile.palate,
         finishNotes: draft.finishNotes?.trim() ? draft.finishNotes : profile.finish,
-        palateFlavors: Array.from(new Set([...draft.palateFlavors, ...profile.flavors])),
+        palateFlavors: normalizeTags([...draft.palateFlavors, ...profile.flavors]),
       })
       setAiStatus('✨ AI tasting note added to Nose, Palate, and Finish.')
     } catch {

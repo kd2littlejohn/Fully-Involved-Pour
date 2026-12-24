@@ -26,7 +26,7 @@ export interface AxePalateInsights {
   summary?: string
   /** Frequency only — what they've tasted most, not what they like. */
   experiencedFlavors: string[]
-  /** Rating-aware (8.0+ pours across 2+ different bottles). Empty = not enough data. */
+  /** Clearly more common in 8.0+ pours than lower ones. Empty = no preference to claim. AXE's server recomputes this itself. */
   preferredFlavors: string[]
   preferredFlavorsNote?: string
   patterns: string[]

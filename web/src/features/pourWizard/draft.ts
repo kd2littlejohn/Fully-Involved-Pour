@@ -1,3 +1,4 @@
+import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 import { resolvePouredWith } from './pourPeople'
 import type { BuyAgain, Pour, PourPerson, PourPersonRef } from '../../data/types'
 import { todayLocalIsoDate } from '../../data/localDate'
@@ -60,13 +61,14 @@ export function pourToDraft(pour: Pour, people: PourPerson[]): PourDraft {
     weather: pour.weather,
     notes: pour.notes,
     nose: pour.fip.nose,
-    noseAromas: pour.fip.noseAromas,
+    // Older pours may hold spellings no chip matches; those couldn't be untapped.
+    noseAromas: normalizeTags(pour.fip.noseAromas),
     noseNotes: pour.fip.noseNotes,
     palate: pour.fip.palate,
-    palateFlavors: pour.fip.palateFlavors,
+    palateFlavors: normalizeTags(pour.fip.palateFlavors),
     palateNotes: pour.fip.palateNotes,
     finish: pour.fip.finish,
-    finishTags: pour.fip.finishTags ?? [],
+    finishTags: normalizeTags(pour.fip.finishTags),
     finishNotes: pour.fip.finishNotes,
     complexity: pour.fip.complexity,
     complexityNotes: pour.fip.complexityNotes,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Bottle, Pour } from '../../data/types'
 import { buildAxePalateInsights } from '../sommelier/axePalate'
-import { buildPalateInsightText, PREFERRED_FLAVORS_PENDING_NOTE } from './palateInsights'
+import { buildPalateInsightText, NO_FLAVOR_PREFERENCE_NOTE, PREFERRED_FLAVORS_PENDING_NOTE } from './palateInsights'
 import { buildPalateProfile } from './palateProfile'
 import { getPalateInsight } from '../home/selectors'
 import { topFlavorTagPercentages, tastedBottles } from '../flavorRadar/flavorCategories'
@@ -48,15 +48,22 @@ describe('combined palate behavior', () => {
     expect(axe.experiencedFlavors).toEqual(ui.experiencedFlavors.map((f) => f.tag))
   })
 
-  it('reports a preference only across 2+ different high-rated bottles, identically for the UI, AXE and the AI interpretation', () => {
-    const pours = [legacy, pour('p1', 'b1', 9, 1, ['Vanilla']), pour('p2', 'b2', 8.5, 2, ['Vanilla']), pour('p3', 'b2', 8.2, 4, ['Caramel'])]
+  it('reports a preference only against lower-rated pours, identically for the UI, AXE and the AI interpretation', () => {
+    const high = [0, 1, 2, 3, 4, 5].map((i) => pour(`h${i}`, i % 2 ? 'b1' : 'b2', 9, i, ['Vanilla', 'Oak']))
+    const low = [0, 1, 2, 3, 4, 5].map((i) => pour(`l${i}`, `x${i}`, 6, i, ['Oak']))
+    expect(buildPalateInsightText([eagle, weller], high)!.preferredFlavorsNote).toBe(PREFERRED_FLAVORS_PENDING_NOTE)
+
+    const pours = [legacy, ...high, ...low]
     const ui = buildPalateInsightText([eagle, weller, sealed], pours)!
     const axe = buildAxePalateInsights([eagle, weller, sealed], pours)
     const profile = buildPalateProfile([eagle, weller, sealed], pours)
-    expect(ui.preferredFlavors[0]).toEqual({ tag: 'Vanilla', bottleCount: 2 })
+    expect(ui.preferredFlavors.map((f) => f.tag)).toEqual(['Vanilla'])
     expect(ui.preferredFlavorsNote).toBeUndefined()
-    expect(axe.preferredFlavors).toEqual(ui.preferredFlavors.map((f) => f.tag))
-    expect(profile.topRatedFlavors).toEqual(ui.preferredFlavors)
+    expect(axe.preferredFlavors).toEqual(['Vanilla'])
+    expect(profile.preferredFlavors).toEqual(ui.preferredFlavors)
+
+    const flat = [...high, ...low.map((p) => ({ ...p, fip: { ...p.fip, noseAromas: ['Vanilla', 'Oak'] } }))]
+    expect(buildPalateInsightText([eagle, weller], flat)!.preferredFlavorsNote).toBe(NO_FLAVOR_PREFERENCE_NOTE)
   })
 
   it("never counts an untasted bottle's notes, and never crashes on legacy pours, across every palate surface", () => {

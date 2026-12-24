@@ -1,3 +1,4 @@
+import { matchDescriptorsInText } from '../../flavorTaxonomy/matching'
 import { formatCalendarDate, isCalendarDate } from './normalize'
 import type { InsightActionId, InsightCandidate, InsightFact } from './types'
 
@@ -8,7 +9,7 @@ import type { InsightActionId, InsightCandidate, InsightFact } from './types'
 
 // Bump when the prompt, payload shape, or validation rules change, so
 // cached explanations made under the old rules are regenerated.
-export const EXPLANATION_VERSION = 1
+export const EXPLANATION_VERSION = 2
 
 export const EXPLANATION_LIMITS = { headline: 100, body: 320, expanded: 600 } as const
 
@@ -62,7 +63,15 @@ export function deterministicExplanation(candidate: InsightCandidate): InsightEx
 }
 
 // Kinds whose facts themselves establish a preference (rating-backed).
-const PREFERENCE_KINDS = new Set(['style-preference', 'top-rated-flavors', 'blind-vs-sighted'])
+const PREFERENCE_KINDS = new Set(['style-preference', 'flavor-preference', 'blind-vs-sighted'])
+
+// Insights that state several counts side by side. Checking that a number
+// is SOME fact isn't enough there: "vanilla, brown sugar and caramel are in
+// all 16" uses a real number for the wrong flavors. So the engine's own
+// body and expanded text are always shown, and AXE writes only the
+// headline, without quantities or flavors of its own.
+const COUNTED_KINDS = new Set(['flavor-preference', 'top-rated-flavors'])
+const QUANTITY_WORD = /\b(?:all|every|each|both|most|mostly|none|only|nearly|almost|majority|always|entire|whole)\b/i
 
 function allowsPreference(candidate: InsightCandidate): boolean {
   if (PREFERENCE_KINDS.has(candidate.kind)) return true
@@ -118,6 +127,7 @@ export type ExplanationRejection =
   | 'disallowed-action'
   | 'unsupported-number'
   | 'unsupported-quantity'
+  | 'unsupported-flavor'
   | 'unsupported-percent'
   | 'unsupported-bottle'
   | 'unsupported-preference'
@@ -152,8 +162,9 @@ export function validateExplanation(raw: unknown, candidate: InsightCandidate, c
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reasons: ['bad-shape'] }
   const r = raw as Record<string, unknown>
   const headline = typeof r.headline === 'string' ? r.headline.trim() : ''
-  const body = typeof r.body === 'string' ? r.body.trim() : ''
-  const expanded = typeof r.expanded === 'string' && r.expanded.trim() ? r.expanded.trim() : undefined
+  const counted = COUNTED_KINDS.has(candidate.kind)
+  const body = counted ? candidate.copy.body : typeof r.body === 'string' ? r.body.trim() : ''
+  const expanded = counted ? candidate.copy.expanded : typeof r.expanded === 'string' && r.expanded.trim() ? r.expanded.trim() : undefined
   const factKeys = Array.isArray(r.factKeys) ? r.factKeys : null
   const actionId = r.actionId === undefined || r.actionId === null || r.actionId === '' ? undefined : r.actionId
   if (!headline || !body || !factKeys || factKeys.length === 0 || !factKeys.every((k) => typeof k === 'string')) {
@@ -168,10 +179,16 @@ export function validateExplanation(raw: unknown, candidate: InsightCandidate, c
   if (!(factKeys as string[]).every((k) => knownKeys.has(k))) reasons.add('unknown-fact-key')
   if (actionId !== undefined && !candidate.actions.some((a) => a.id === actionId)) reasons.add('disallowed-action')
 
-  const text = [headline, body, expanded ?? ''].join('\n')
+  // What the model wrote; the engine's own text needs no checking.
+  const text = counted ? headline : [headline, body, expanded ?? ''].join('\n')
   const lower = text.toLowerCase()
 
-  const numbers = allowedNumbers(candidate)
+  if (counted) {
+    if (QUANTITY_WORD.test(text)) reasons.add('unsupported-quantity')
+    const known = stringFacts(candidate)
+    if ([...matchDescriptorsInText(text)].some((label) => !known.includes(label.toLowerCase()))) reasons.add('unsupported-flavor')
+  }
+  const numbers = counted ? new Set<string>() : allowedNumbers(candidate)
   for (const n of text.match(NUMBER) ?? []) {
     if (!numbers.has(n) && !numbers.has(String(Number(n)))) reasons.add('unsupported-number')
   }

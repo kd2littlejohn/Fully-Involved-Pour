@@ -7,7 +7,7 @@ Status: Batches 1–4 are built and tested (engine; events and cache; AXE explan
 | Need | Existing system | Reused how |
 |---|---|---|
 | Tasting history | `users/{uid}` is one document: `bottles[]`, `pours[]`, `memories[]`, … (`web/src/data/repositories/userDoc.ts`, written by `hooks/useUserData.tsx`) | The only source of truth. The engine reads it; it never stores copies of pours. |
-| Palate calculations | `features/yourPalate/selectors.ts` (`getPalateEvolution`, `getProofEvolution`, `getCategoryAffinity`, `getProofAffinity`, `getTopRatedFlavorTags`), `palateInsights.ts` | Called directly by the engine, so AXE and Your Palate can't disagree. |
+| Palate calculations | `features/yourPalate/selectors.ts` (`getPalateEvolution`, `getProofEvolution`, `getCategoryAffinity`, `getProofAffinity`), `flavorStats.ts` (`getFlavorStats`, `preferredFlavors`), `palateInsights.ts` | Called directly by the engine, so AXE and Your Palate can't disagree. |
 | Flavor taxonomy | `features/flavorTaxonomy/*`, `flavorRadar/flavorCategories.ts` (`pourFlavorLabels`) | Canonical labels, aliases, and families. Only per-pour chips and notes are used, never bottle catalog notes. |
 | FIP scale | `features/fip/scoring.ts` (`FIP_MAX`), `fip/tiers.ts` | Component maximums; 8.0 "Working Fire" as the high-rated line. |
 | Dates | `data/localDate.ts` (from the Bottle Journey fix): pour dates are local calendar days | Engine uses calendar-day math only (`daysBetween`, `formatCalendarDate`), never `new Date('YYYY-MM-DD')`. |
@@ -26,7 +26,7 @@ Status: Batches 1–4 are built and tested (engine; events and cache; AXE explan
 - `normalize.ts`: one cleaning pass. Deduplicates pours by id (a tasting counts once even if it appears in more than one place), drops invalid ratings and dates, orders by the tasting date the user chose (handles backdated and edited entries), timezone-proof calendar math.
 - `categories/`: one module per category, each returning candidates with facts, evidence ids, window, sample size, confidence, actions, deterministic copy, and priority.
   - A Palate Evolution: rating shift, proof shift (described as exploring, never as preference), style preference, component shift.
-  - B Flavor Discovery: flavors in 8.0+ pours, counted once per bottle.
+  - B Flavor Discovery: two kinds. `flavor-preference`: a flavor clearly more common in 8.0+ pours than in lower ones (5+ pours with flavor notes on each side, a 20-point gap that small samples don't explain, 2+ bottles, and the gap still there counting each bottle once). `top-rated-flavors`: what turns up in 8.0+ bottles, one count per flavor, never worded as a liking. All counts come from `getFlavorStats`, which `functions/axeContext.js` also gives to the chat; AXE never counts.
   - C Collection Discovery: sealed, unpoured, in-stock bottles that match a rating-backed preference.
   - D Bottle Rediscovery: open bottles rated 8.0+ and not poured in 60+ days.
   - E Blind Room: blind preference contradicting the user's own sighted ratings by 0.5+.
@@ -80,6 +80,7 @@ The same code bundles to dependency-free CommonJS (verified: 54 KB, runs in plai
   - unknown fact keys or actions;
   - claims of having changed data;
   - over-length text.
+- For insights with a count per flavor, the engine's own body is always shown and AXE writes only the headline, with no quantities or other flavors. Checking that a number is some fact can't catch a real number attached to the wrong flavor.
 - On rejection, model error, budget or lease contention, the engine's deterministic copy is returned.
 - Cache: `explanations[fingerprint]` with `EXPLANATION_VERSION` in the insight doc, so the same insight never regenerates. Up to 2 paid attempts per insight, a 60 s lease so concurrent requests make one call, a budget of 8 generations per user per day (`axeInsightExplain`), plus askSommelier's 60/hour limit.
 - Client: `currentAxeExplanation` (synchronous: cached AI wording, else deterministic) and `explainAxeInsight` (at most once per insight per session; cached per fingerprint in localStorage).
