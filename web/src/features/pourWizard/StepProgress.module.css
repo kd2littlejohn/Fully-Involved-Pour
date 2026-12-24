@@ -1,0 +1,46 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--fip-space-3);
+  margin-bottom: var(--fip-space-5);
+}
+
+.bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.segment {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--fip-radius-round);
+  background: rgba(243, 231, 209, 0.16);
+}
+
+/* Fill shows what's done, so the step you're on is marked by height. */
+.active {
+  height: 8px;
+  background: rgba(243, 231, 209, 0.3);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--fip-amber);
+  transition: width var(--fip-motion) var(--fip-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
+.step {
+  color: var(--fip-muted);
+  font-size: var(--fip-text-xs);
+  white-space: nowrap;
+}

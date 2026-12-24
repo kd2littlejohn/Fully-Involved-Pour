@@ -1,4 +1,4 @@
-import type { Bottle } from '../../../data/types'
+import type { Bottle, Pour } from '../../../data/types'
 import type { PourDraft } from '../draft'
 
 // The pending/existing memory-photo file state lives outside PourDraft (a
@@ -16,5 +16,7 @@ export interface StepProps {
   draft: PourDraft
   updateDraft: (patch: Partial<PourDraft>) => void
   bottle?: Bottle
+  // Past pours, for the flavors this person usually picks.
+  pours?: Pour[]
   memoryPhoto?: MemoryPhotoState
 }

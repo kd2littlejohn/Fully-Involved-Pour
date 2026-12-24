@@ -7,6 +7,8 @@ interface FlavorFamilySelectorProps {
   descriptors: FlavorDescriptor[]
   selected: string[]
   onToggle: (label: string) => void
+  // For when the selection is already shown elsewhere.
+  startCollapsed?: boolean
 }
 
 // Groups the full tasting-note taxonomy into collapsible, per-family
@@ -18,9 +20,9 @@ interface FlavorFamilySelectorProps {
 // older pour's tag from before this feature, or a renamed/removed one),
 // render as their own standalone chips below the family list so nothing
 // selected ever silently disappears.
-export function FlavorFamilySelector({ descriptors, selected, onToggle }: FlavorFamilySelectorProps) {
+export function FlavorFamilySelector({ descriptors, selected, onToggle, startCollapsed = false }: FlavorFamilySelectorProps) {
   const [openFamilies, setOpenFamilies] = useState<Set<FamilyId>>(
-    () => new Set(FLAVOR_FAMILIES.filter((f) => descriptors.some((d) => d.family === f.id && selected.includes(d.label))).map((f) => f.id)),
+    () => new Set(FLAVOR_FAMILIES.filter((f) => !startCollapsed && descriptors.some((d) => d.family === f.id && selected.includes(d.label))).map((f) => f.id)),
   )
 
   function toggleFamily(id: FamilyId) {
