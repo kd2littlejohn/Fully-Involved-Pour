@@ -1,5 +1,6 @@
 import type { Bottle, FriendBottleTake, Pour } from './types'
 import { FINISH_DESCRIPTORS as TAXONOMY_FINISH_DESCRIPTORS } from '../features/flavorTaxonomy/taxonomy'
+import { isRated } from '../features/fip/rating'
 
 const TOP_NOTES_LIMIT = 6
 const CATEGORY_LIMIT = 3
@@ -123,10 +124,11 @@ export function buildBottleTastingSummary(bottle: Bottle, pours: Pour[]): Friend
   }
   const topNotes = topByWeight(combined, TOP_NOTES_LIMIT)
 
-  const averageScore = chronological.length >= 2 ? chronological.reduce((sum, p) => sum + p.rating, 0) / chronological.length : undefined
+  const rated = chronological.filter(isRated)
+  const averageScore = rated.length >= 2 ? rated.reduce((sum, p) => sum + p.rating, 0) / rated.length : undefined
 
   return {
-    score: latest?.rating ?? bottle.rating,
+    score: rated[rated.length - 1]?.rating ?? bottle.rating,
     averageScore: averageScore !== undefined ? Math.round(averageScore * 10) / 10 : undefined,
     latestTake: latest?.memory?.trim() || latest?.notes?.trim() || undefined,
     buyAgain: bottle.buyAgain,

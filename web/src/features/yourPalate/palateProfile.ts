@@ -10,6 +10,7 @@ import {
   type LoyaltyStat,
 } from './selectors'
 import { getFlavorStats, preferredFlavors, type FlavorStat } from './flavorStats'
+import { ratingOf } from '../fip/rating'
 
 // ---------------------------------------------------------------------------
 // Qualifying pours — a pour only teaches FIP something about taste once it
@@ -63,13 +64,17 @@ export interface CategoryScore {
 }
 
 export function getCategoryScores(bottles: Bottle[], pours: Pour[]): CategoryScore[] {
-  const byCategory = new Map<string, { count: number; ratingSum: number }>()
+  const byCategory = new Map<string, { poured: number; count: number; ratingSum: number }>()
   for (const pour of pours) {
     const type = bottles.find((b) => b.id === pour.bottleId)?.type?.trim()
     if (!type) continue
-    const entry = byCategory.get(type) ?? { count: 0, ratingSum: 0 }
-    entry.count += 1
-    entry.ratingSum += pour.rating
+    const entry = byCategory.get(type) ?? { poured: 0, count: 0, ratingSum: 0 }
+    const rating = ratingOf(pour)
+    entry.poured += 1
+    if (rating !== undefined) {
+      entry.count += 1
+      entry.ratingSum += rating
+    }
     byCategory.set(type, entry)
   }
   if (byCategory.size === 0) return []
@@ -87,7 +92,7 @@ export function getCategoryScores(bottles: Bottle[], pours: Pour[]): CategorySco
   }
 
   return [...byCategory.entries()]
-    .map(([category, stats]) => ({ category, mode: 'frequency-only' as const, pourCount: stats.count }))
+    .map(([category, stats]) => ({ category, mode: 'frequency-only' as const, pourCount: stats.poured }))
     .sort((a, b) => b.pourCount - a.pourCount)
 }
 

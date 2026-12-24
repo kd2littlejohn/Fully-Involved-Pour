@@ -31,90 +31,6 @@ const CONFIDENCE_WEIGHT = {
 	descriptive: 0
 };
 //#endregion
-//#region src/features/axeInsights/engine/normalize.ts
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
-function isCalendarDate(value) {
-	if (typeof value !== "string") return false;
-	const m = DATE_ONLY.exec(value);
-	if (!m) return false;
-	const [y, mo, d] = [
-		Number(m[1]),
-		Number(m[2]),
-		Number(m[3])
-	];
-	const probe = new Date(Date.UTC(y, mo - 1, d));
-	return probe.getUTCFullYear() === y && probe.getUTCMonth() === mo - 1 && probe.getUTCDate() === d;
-}
-function daysBetween(from, to) {
-	const [fy, fm, fd] = from.split("-").map(Number);
-	const [ty, tm, td] = to.split("-").map(Number);
-	return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 864e5);
-}
-function isValidRating(value) {
-	return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10;
-}
-function validPours(input) {
-	const seen = /* @__PURE__ */ new Set();
-	return input.filter((pour) => {
-		if (!pour || typeof pour.id !== "string" || seen.has(pour.id)) return false;
-		if (typeof pour.bottleId !== "string" || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) return false;
-		seen.add(pour.id);
-		return true;
-	});
-}
-function normalizeInput(input) {
-	const bottles = [];
-	const bottleById = /* @__PURE__ */ new Map();
-	for (const bottle of input.bottles ?? []) {
-		if (!bottle || typeof bottle.id !== "string" || bottleById.has(bottle.id)) continue;
-		bottleById.set(bottle.id, bottle);
-		bottles.push(bottle);
-	}
-	return {
-		bottles,
-		bottleById,
-		pours: validPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date)),
-		today: isCalendarDate(input.today) ? input.today : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
-	};
-}
-function confidenceForSample(sampleSize) {
-	if (sampleSize >= EVIDENCE.establishedMin) return "established";
-	if (sampleSize >= EVIDENCE.tentativeMin) return "tentative";
-	return "descriptive";
-}
-function confidenceForTrend(olderCount, recentCount) {
-	const weakest = Math.min(olderCount, recentCount);
-	if (weakest < EVIDENCE.trendMinPerPeriod) return void 0;
-	return weakest >= EVIDENCE.establishedMin ? "established" : "tentative";
-}
-function round1$1(n) {
-	return Math.round(n * 10) / 10;
-}
-function average(values) {
-	return values.reduce((s, v) => s + v, 0) / values.length;
-}
-function uniq(values) {
-	return [...new Set(values)];
-}
-const MONTHS = [
-	"Jan",
-	"Feb",
-	"Mar",
-	"Apr",
-	"May",
-	"Jun",
-	"Jul",
-	"Aug",
-	"Sep",
-	"Oct",
-	"Nov",
-	"Dec"
-];
-function formatCalendarDate(date) {
-	const [y, m, d] = date.split("-").map(Number);
-	return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
-}
-//#endregion
 //#region src/features/flavorTaxonomy/taxonomy.ts
 const FLAVOR_FAMILIES = [
 	{
@@ -613,6 +529,117 @@ function findFinishDescriptor(label) {
 	return FINISH_DESCRIPTORS.find((d) => d.label === label);
 }
 //#endregion
+//#region src/features/fip/scoring.ts
+const FIP_MAX = {
+	nose: 2.5,
+	palate: 3.5,
+	finish: 2,
+	complexity: 1,
+	value: 1
+};
+[...FLAVOR_DESCRIPTORS.map((d) => d.label)];
+//#endregion
+//#region src/features/fip/rating.ts
+function untouched(scores) {
+	return !(scores.nose > 0 || scores.palate > 0 || scores.finish > 0 || scores.complexity > 0);
+}
+function ratingOf(pour) {
+	const { rating, fip } = pour;
+	if (typeof rating !== "number" || !Number.isFinite(rating) || rating <= 0) return void 0;
+	if (fip && untouched(fip) && rating === fip.value) return void 0;
+	return rating;
+}
+function isRated(pour) {
+	return ratingOf(pour) !== void 0;
+}
+//#endregion
+//#region src/features/axeInsights/engine/normalize.ts
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+function isCalendarDate(value) {
+	if (typeof value !== "string") return false;
+	const m = DATE_ONLY.exec(value);
+	if (!m) return false;
+	const [y, mo, d] = [
+		Number(m[1]),
+		Number(m[2]),
+		Number(m[3])
+	];
+	const probe = new Date(Date.UTC(y, mo - 1, d));
+	return probe.getUTCFullYear() === y && probe.getUTCMonth() === mo - 1 && probe.getUTCDate() === d;
+}
+function daysBetween(from, to) {
+	const [fy, fm, fd] = from.split("-").map(Number);
+	const [ty, tm, td] = to.split("-").map(Number);
+	return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 864e5);
+}
+function realPours(input) {
+	const seen = /* @__PURE__ */ new Set();
+	return input.filter((pour) => {
+		if (!pour || typeof pour.id !== "string" || seen.has(pour.id)) return false;
+		if (typeof pour.bottleId !== "string" || !isCalendarDate(pour.date)) return false;
+		if (pour.rating !== void 0 && pour.rating !== null && !(pour.rating >= 0 && pour.rating <= 10)) return false;
+		seen.add(pour.id);
+		return true;
+	});
+}
+function validPours(input) {
+	return realPours(input).filter(isRated);
+}
+function normalizeInput(input) {
+	const bottles = [];
+	const bottleById = /* @__PURE__ */ new Map();
+	for (const bottle of input.bottles ?? []) {
+		if (!bottle || typeof bottle.id !== "string" || bottleById.has(bottle.id)) continue;
+		bottleById.set(bottle.id, bottle);
+		bottles.push(bottle);
+	}
+	const allPours = realPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date));
+	return {
+		bottles,
+		bottleById,
+		pours: allPours.filter(isRated),
+		allPours,
+		today: isCalendarDate(input.today) ? input.today : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
+	};
+}
+function confidenceForSample(sampleSize) {
+	if (sampleSize >= EVIDENCE.establishedMin) return "established";
+	if (sampleSize >= EVIDENCE.tentativeMin) return "tentative";
+	return "descriptive";
+}
+function confidenceForTrend(olderCount, recentCount) {
+	const weakest = Math.min(olderCount, recentCount);
+	if (weakest < EVIDENCE.trendMinPerPeriod) return void 0;
+	return weakest >= EVIDENCE.establishedMin ? "established" : "tentative";
+}
+function round1$1(n) {
+	return Math.round(n * 10) / 10;
+}
+function average(values) {
+	return values.reduce((s, v) => s + v, 0) / values.length;
+}
+function uniq(values) {
+	return [...new Set(values)];
+}
+const MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec"
+];
+function formatCalendarDate(date) {
+	const [y, m, d] = date.split("-").map(Number);
+	return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
+}
+//#endregion
 //#region src/features/flavorTaxonomy/matching.ts
 function normalizeToken(s) {
 	return s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
@@ -733,16 +760,6 @@ function pourFlavorLabels(pour) {
 	return result;
 }
 //#endregion
-//#region src/features/fip/scoring.ts
-const FIP_MAX = {
-	nose: 2.5,
-	palate: 3.5,
-	finish: 2,
-	complexity: 1,
-	value: 1
-};
-[...FLAVOR_DESCRIPTORS.map((d) => d.label)];
-//#endregion
 //#region src/features/yourPalate/selectors.ts
 function round1(n) {
 	return Math.round(n * 10) / 10;
@@ -757,11 +774,16 @@ function getCategoryAffinity(bottles, pours) {
 		const type = bottles.find((b) => b.id === pour.bottleId)?.type?.trim();
 		if (!type) continue;
 		const entry = byCategory.get(type) ?? {
+			poured: 0,
 			count: 0,
 			ratingSum: 0
 		};
-		entry.count += 1;
-		entry.ratingSum += pour.rating;
+		const rating = ratingOf(pour);
+		entry.poured += 1;
+		if (rating !== void 0) {
+			entry.count += 1;
+			entry.ratingSum += rating;
+		}
 		byCategory.set(type, entry);
 	}
 	if (byCategory.size === 0) return void 0;
@@ -778,11 +800,11 @@ function getCategoryAffinity(bottles, pours) {
 			othersAverage
 		};
 	}
-	const [category, stats] = [...byCategory.entries()].reduce((best, cur) => cur[1].count > best[1].count ? cur : best);
+	const [category, stats] = [...byCategory.entries()].reduce((best, cur) => cur[1].poured > best[1].poured ? cur : best);
 	return {
 		mode: "frequency-only",
 		category,
-		pourCount: stats.count
+		pourCount: stats.poured
 	};
 }
 const PROOF_BUCKETS = [
@@ -812,7 +834,7 @@ function bucketForProof(proof) {
 }
 function getProofAffinity(bottles, pours) {
 	const byBucket = /* @__PURE__ */ new Map();
-	for (const pour of pours) {
+	for (const pour of pours.filter(isRated)) {
 		const proof = bottles.find((b) => b.id === pour.bottleId)?.proof;
 		if (typeof proof !== "number") continue;
 		const bucket = bucketForProof(proof);
@@ -840,7 +862,8 @@ function getProofAffinity(bottles, pours) {
 const EVOLUTION_MIN_TOTAL_POURS = 6;
 const EVOLUTION_SAMPLE_SIZE = 3;
 const EVOLUTION_NOISE_THRESHOLD = .5;
-function getPalateEvolution(pours) {
+function getPalateEvolution(allPours) {
+	const pours = allPours.filter(isRated);
 	if (pours.length < EVOLUTION_MIN_TOTAL_POURS) return void 0;
 	const sorted = [...pours].sort((a, b) => a.date.localeCompare(b.date));
 	const oldest = sorted.slice(0, EVOLUTION_SAMPLE_SIZE);
@@ -1005,30 +1028,30 @@ function inputFingerprints(input) {
 	const bottles = input.bottles ?? [];
 	return {
 		"palate-evolution": hash([
-			"pe1",
+			"pe2",
 			pours.map(componentSlice),
 			bottles.map(styleSlice)
 		]),
-		"flavor-discovery": hash(["fd2", pours.map(flavorSlice)]),
+		"flavor-discovery": hash(["fd3", pours.map(flavorSlice)]),
 		"collection-discovery": hash([
-			"cd1",
+			"cd2",
 			pours.map(ratingSlice),
 			bottles.map(shelfSlice)
 		]),
 		"bottle-rediscovery": hash([
-			"br1",
+			"br2",
 			pours.map(ratingSlice),
 			bottles.map(shelfSlice),
 			input.today
 		]),
 		"blind-discovery": hash([
-			"bd1",
+			"bd2",
 			blindSlice(input.blindTastings),
 			pours.map(ratingSlice),
 			input.today
 		]),
 		"journey-milestone": hash([
-			"jm2",
+			"jm3",
 			pours.map(flavorSlice),
 			bottles.map((b) => [b.id, b.name]),
 			blindSlice(input.blindTastings),
@@ -1075,7 +1098,7 @@ function windowOf(older, recent) {
 	};
 }
 function palateEvolutionCandidates(input) {
-	const { pours, bottles, bottleById } = input;
+	const { pours, allPours, bottles, bottleById } = input;
 	const out = [];
 	const base = CATEGORY_WEIGHT["palate-evolution"];
 	const evolution = getPalateEvolution(pours);
@@ -1129,9 +1152,9 @@ function palateEvolutionCandidates(input) {
 			priority: base + CONFIDENCE_WEIGHT[confidence]
 		});
 	}
-	const proofEvolution = getProofEvolution(bottles, pours);
+	const proofEvolution = getProofEvolution(bottles, allPours);
 	if (proofEvolution && proofEvolution.kind !== "steady") {
-		const withProof = pours.filter((p) => typeof bottleById.get(p.bottleId)?.proof === "number");
+		const withProof = allPours.filter((p) => typeof bottleById.get(p.bottleId)?.proof === "number");
 		const older = withProof.slice(0, SAMPLE);
 		const recent = withProof.slice(-SAMPLE);
 		const confidence = confidenceForTrend(older.length, recent.length);
@@ -1518,11 +1541,11 @@ function isOnShelf(bottle) {
 	return bottle.quantity === void 0 || bottle.quantity > 0;
 }
 function collectionDiscoveryCandidates(input) {
-	const { bottles, pours, bottleById } = input;
+	const { bottles, pours, allPours, bottleById } = input;
 	const style = supportedStyleAffinity(input);
 	const proofAffinity = supportedProofAffinity(input);
 	if (!style && !proofAffinity) return [];
-	const poured = new Set(pours.map((p) => p.bottleId));
+	const poured = new Set(allPours.map((p) => p.bottleId));
 	const best = bottles.filter((b) => b.status === "sealed" && isOnShelf(b) && !poured.has(b.id)).map((b) => {
 		const styleMatch = Boolean(style && b.type?.trim() === style.category);
 		const proofMatch = Boolean(proofAffinity && typeof b.proof === "number" && bucketForProof(b.proof) === proofAffinity.bucketLabel);
@@ -1615,7 +1638,7 @@ function collectionDiscoveryCandidates(input) {
 	}];
 }
 function bottleRediscoveryCandidates(input) {
-	const { bottles, pours, today } = input;
+	const { bottles, pours, allPours, today } = input;
 	const out = [];
 	for (const bottle of bottles) {
 		if (bottle.status !== "open" || !isOnShelf(bottle)) continue;
@@ -1623,7 +1646,8 @@ function bottleRediscoveryCandidates(input) {
 		if (own.length === 0) continue;
 		const avg = round1$1(average(own.map((p) => p.rating)));
 		const last = own[own.length - 1];
-		const daysSince = daysBetween(last.date, today);
+		const lastPouredOn = allPours.filter((p) => p.bottleId === bottle.id).at(-1).date;
+		const daysSince = daysBetween(lastPouredOn, today);
 		if (avg < 8 || daysSince < 60) continue;
 		out.push({
 			id: `bottle-rediscovery:revisit:${bottle.id}`,
@@ -1649,14 +1673,14 @@ function bottleRediscoveryCandidates(input) {
 				},
 				{
 					key: "pourCount",
-					label: "Pours logged",
+					label: "Pours rated",
 					value: own.length,
 					unit: "pours"
 				},
 				{
 					key: "lastPouredOn",
 					label: "Last poured",
-					value: last.date
+					value: lastPouredOn
 				}
 			],
 			sampleSize: own.length,
@@ -1679,7 +1703,7 @@ function bottleRediscoveryCandidates(input) {
 			}],
 			copy: {
 				headline: `${bottle.name} might be worth a revisit.`,
-				body: own.length === 1 ? `You rated it ${last.rating.toFixed(1)} when you poured it on ${formatCalendarDate(last.date)}.` : `You’ve rated it ${avg.toFixed(1)} on average across ${own.length} pours. The last was on ${formatCalendarDate(last.date)}.`,
+				body: own.length === 1 ? `You rated it ${last.rating.toFixed(1)} when you poured it on ${formatCalendarDate(last.date)}.` : `You’ve rated it ${avg.toFixed(1)} on average across ${own.length} pours. The last was on ${formatCalendarDate(lastPouredOn)}.`,
 				expanded: "Palates move. A bottle you loved a while back can taste different now, and that’s worth knowing."
 			},
 			priority: CATEGORY_WEIGHT["bottle-rediscovery"] + avg + Math.min(daysSince / 60, 3)
@@ -1792,11 +1816,11 @@ function familyOfLabel(label) {
 	return findDescriptor(label)?.family ?? findFinishDescriptor(label)?.family;
 }
 function journeyMilestoneCandidates(input, blinds) {
-	const { pours, bottleById, today } = input;
+	const { pours, allPours, bottleById, today } = input;
 	const out = [];
 	const isFresh = (date) => daysBetween(date, today) <= 30 && daysBetween(date, today) >= 0;
 	const base = CATEGORY_WEIGHT["journey-milestone"];
-	if (pours.length === 1 && isFresh(pours[0].date)) {
+	if (allPours.length === 1 && pours.length === 1 && isFresh(pours[0].date)) {
 		const first = pours[0];
 		const name = bottleById.get(first.bottleId)?.name;
 		out.push({
@@ -1887,7 +1911,7 @@ function journeyMilestoneCandidates(input, blinds) {
 			priority: base + 4
 		});
 	}
-	const tagged = pours.filter((p) => pourFlavorLabels(p).size > 0);
+	const tagged = allPours.filter((p) => pourFlavorLabels(p).size > 0);
 	const latest = tagged[tagged.length - 1];
 	if (latest && tagged.length >= 3 && isFresh(latest.date)) {
 		const earlier = /* @__PURE__ */ new Set();
@@ -2351,5 +2375,6 @@ exports.normalizeInput = normalizeInput;
 exports.parseExplanationJson = parseExplanationJson;
 exports.preferredFlavors = preferredFlavors;
 exports.rank = rank;
+exports.ratingOf = ratingOf;
 exports.reconcileInsights = reconcileInsights;
 exports.validateExplanation = validateExplanation;

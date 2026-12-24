@@ -50,13 +50,13 @@ export function inputFingerprints(input: InsightInput): Record<InsightCategory, 
   const pours = input.pours ?? []
   const bottles = input.bottles ?? []
   return {
-    'palate-evolution': hash(['pe1', pours.map(componentSlice), bottles.map(styleSlice)]),
-    'flavor-discovery': hash(['fd2', pours.map(flavorSlice)]),
-    'collection-discovery': hash(['cd1', pours.map(ratingSlice), bottles.map(shelfSlice)]),
+    'palate-evolution': hash(['pe2', pours.map(componentSlice), bottles.map(styleSlice)]),
+    'flavor-discovery': hash(['fd3', pours.map(flavorSlice)]),
+    'collection-discovery': hash(['cd2', pours.map(ratingSlice), bottles.map(shelfSlice)]),
     // Time matters here: "a while since" and freshness windows move daily.
-    'bottle-rediscovery': hash(['br1', pours.map(ratingSlice), bottles.map(shelfSlice), input.today]),
-    'blind-discovery': hash(['bd1', blindSlice(input.blindTastings), pours.map(ratingSlice), input.today]),
-    'journey-milestone': hash(['jm2', pours.map(flavorSlice), bottles.map((b) => [b.id, b.name]), blindSlice(input.blindTastings), input.today]),
+    'bottle-rediscovery': hash(['br2', pours.map(ratingSlice), bottles.map(shelfSlice), input.today]),
+    'blind-discovery': hash(['bd2', blindSlice(input.blindTastings), pours.map(ratingSlice), input.today]),
+    'journey-milestone': hash(['jm3', pours.map(flavorSlice), bottles.map((b) => [b.id, b.name]), blindSlice(input.blindTastings), input.today]),
   }
 }
 

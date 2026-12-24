@@ -1,6 +1,7 @@
 import type { Bottle, FillLevel, Memory, Pour } from '../../data/types'
 import { resolveDistillery } from '../../data/distillery/search'
 import { localIsoDate } from '../../data/localDate'
+import { formatRating, isRated, ratingOf } from '../fip/rating'
 
 // Re-exported for existing callers; see data/localDate.ts.
 export { parseLocalDate } from '../../data/localDate'
@@ -17,18 +18,16 @@ export function getPoursForBottle(pours: Pour[], bottleId: string): Pour[] {
   return pours.filter((p) => p.bottleId === bottleId).sort((a, b) => b.date.localeCompare(a.date))
 }
 
+// The most recent rating. A later pour without one doesn't erase it.
 export function getCurrentScore(bottle: Bottle, pours: Pour[]): number | undefined {
-  const bottlePours = getPoursForBottle(pours, bottle.id)
-  const latest = bottlePours[0]
-  if (latest) return latest.rating
-  return bottle.rating
+  return getPoursForBottle(pours, bottle.id).find(isRated)?.rating ?? bottle.rating
 }
 
 // The date behind the score getCurrentScore returns — undefined when that
 // score came from bottle.rating (a manually-set bottle-level score) rather
 // than an actual pour, since there's no real "when" to show for that case.
 export function currentScoreDate(bottle: Bottle, pours: Pour[]): string | undefined {
-  return getPoursForBottle(pours, bottle.id)[0]?.date
+  return getPoursForBottle(pours, bottle.id).find(isRated)?.date
 }
 
 export interface PourHistorySummary {
@@ -84,8 +83,9 @@ const PROGRESSION_FULL_LIMIT = 6
 // progression of. Up to 6 pours shows every real value; beyond that, only
 // the first and last real values (never interpolated) to keep it one line.
 export function buildRatingProgression(bottlePours: Pour[]): string | undefined {
-  if (bottlePours.length < 2) return undefined
-  const chronological = [...bottlePours].sort((a, b) => a.date.localeCompare(b.date))
+  const rated = bottlePours.filter(isRated)
+  if (rated.length < 2) return undefined
+  const chronological = [...rated].sort((a, b) => a.date.localeCompare(b.date))
   const ratings = chronological.map((p) => p.rating.toFixed(1))
   if (ratings.length <= PROGRESSION_FULL_LIMIT) return ratings.join(' → ')
   return `${ratings[0]} → … → ${ratings[ratings.length - 1]}`
@@ -111,16 +111,19 @@ export interface ScoreEvolution {
 // invented labels. Everything between is just numbered.
 export function buildScoreEvolution(bottle: Bottle, pours: Pour[]): ScoreEvolution | undefined {
   const chronological = [...getPoursForBottle(pours, bottle.id)].sort((a, b) => a.date.localeCompare(b.date))
-  if (chronological.length < 2) return undefined
 
-  const points: ScoreEvolutionPoint[] = chronological.map((pour, index) => {
+  // Labels come from the pour's place among all pours; unrated ones then
+  // drop out, since they have no score to plot.
+  const points: ScoreEvolutionPoint[] = chronological.flatMap((pour, index) => {
     const isLast = index === chronological.length - 1
     let label: string
     if (index === 0) label = 'Neck Pour'
     else if (isLast && bottle.status === 'finished') label = 'Bottle Kill'
     else label = `Pour ${index + 1}`
-    return { label, score: pour.rating, date: pour.date }
+    const score = ratingOf(pour)
+    return score === undefined ? [] : [{ label, score, date: pour.date }]
   })
+  if (points.length < 2) return undefined
 
   if (points.length <= PROGRESSION_FULL_LIMIT) return { points, truncated: false }
   return { points: [points[0]!, points[points.length - 1]!], truncated: true }
@@ -194,8 +197,9 @@ export function buildBottleStoryEvents(bottle: Bottle, pours: Pour[], memories: 
   let highestId: string | undefined
   let highestRating = -Infinity
   for (const pour of chronological) {
-    if (pour.rating > highestRating) {
-      highestRating = pour.rating
+    const rating = ratingOf(pour)
+    if (rating !== undefined && rating > highestRating) {
+      highestRating = rating
       highestId = pour.id
     }
   }
@@ -230,7 +234,7 @@ export function buildBottleStoryEvents(bottle: Bottle, pours: Pour[], memories: 
     events.push({
       id: `pour-${pour.id}`,
       date: pour.date,
-      label: `Pour — ${pour.rating.toFixed(1)}`,
+      label: `Pour — ${formatRating(ratingOf(pour))}`,
       detail: pour.memory?.trim() || pour.notes?.trim() || undefined,
       pourId: pour.id,
       bottleId: bottle.id,

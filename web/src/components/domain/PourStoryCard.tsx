@@ -9,6 +9,7 @@ import { useUserData } from '../../hooks/useUserData'
 import { FEATURE_REASON_LABEL, type JourneyCardFeatureReason, type JourneyCardVariant } from '../../features/journal/journeyCardVariant'
 import styles from './PourStoryCard.module.css'
 import { bottlePhotoUrl } from '../../features/photoUpload/bottlePhotoUrl'
+import { ratingOf } from '../../features/fip/rating'
 
 interface PourStoryCardProps {
   pour: Pour
@@ -76,7 +77,7 @@ export function PourStoryCard({ pour, bottle, variant = 'standard', reason }: Po
             {pour.companion ? <div className={styles.companion}>With {pour.companion}</div> : null}
             {note ? <p className={featured ? `${styles.memory} ${styles.memoryFeatured}` : styles.memory}>{note}</p> : null}
             <div className={styles.scoreRow}>
-              <FipScoreBadge score={pour.rating} />
+              <FipScoreBadge score={ratingOf(pour)} />
             </div>
           </div>
         </button>

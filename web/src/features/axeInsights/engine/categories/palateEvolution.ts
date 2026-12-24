@@ -31,7 +31,7 @@ function windowOf(older: { date: string }[], recent: { date: string }[]) {
 }
 
 export function palateEvolutionCandidates(input: NormalizedInput): InsightCandidate[] {
-  const { pours, bottles, bottleById } = input
+  const { pours, allPours, bottles, bottleById } = input
   const out: InsightCandidate[] = []
   const base = CATEGORY_WEIGHT['palate-evolution']
 
@@ -69,9 +69,9 @@ export function palateEvolutionCandidates(input: NormalizedInput): InsightCandid
   }
 
   // Proof over time — what was poured, not what was liked.
-  const proofEvolution = getProofEvolution(bottles, pours)
+  const proofEvolution = getProofEvolution(bottles, allPours)
   if (proofEvolution && proofEvolution.kind !== 'steady') {
-    const withProof = pours.filter((p) => typeof bottleById.get(p.bottleId)?.proof === 'number')
+    const withProof = allPours.filter((p) => typeof bottleById.get(p.bottleId)?.proof === 'number')
     const older = withProof.slice(0, SAMPLE)
     const recent = withProof.slice(-SAMPLE)
     const confidence = confidenceForTrend(older.length, recent.length)!

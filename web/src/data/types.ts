@@ -206,7 +206,8 @@ export interface FipBreakdown {
   finish: number
   complexity: number
   value: number
-  total: number
+  // Absent when the pour isn't rated.
+  total?: number
   noseAromas: string[]
   palateFlavors: string[]
   noseNotes?: string
@@ -235,7 +236,9 @@ export interface Pour {
   bottleInstanceId?: string
   date: string
   ounces?: number
-  rating: number
+  // Absent on a pour saved without a score. Read it through ratingOf()
+  // (features/fip/rating.ts): older unscored pours hold 0 instead.
+  rating?: number
   occasion?: string
   notes?: string
   companion?: string

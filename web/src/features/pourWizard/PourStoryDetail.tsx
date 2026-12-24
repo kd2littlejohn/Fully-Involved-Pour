@@ -14,6 +14,7 @@ import { resolvePouredWith } from './pourPeople'
 import { PourWizard } from './PourWizard'
 import { TastingGradient } from './TastingGradient'
 import styles from './PourStoryDetail.module.css'
+import { NOT_RATED, ratingOf } from '../fip/rating'
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
@@ -40,7 +41,8 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
     onClose()
   }
 
-  const tier = fipTier(pour.rating)
+  const rating = ratingOf(pour)
+  const tier = rating === undefined ? undefined : fipTier(rating)
   const buyAgainLabel = BUY_AGAIN_OPTIONS.find((o) => o.value === pour.buyAgain)?.label
   const tastingTags = Array.from(new Set([...pour.fip.noseAromas, ...pour.fip.palateFlavors]))
 
@@ -60,7 +62,8 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
     { label: 'Finish', value: pour.fip.finish, max: FIP_MAX.finish },
     { label: 'Complexity & Balance', value: pour.fip.complexity, max: FIP_MAX.complexity },
     { label: `Value / Buy Again${buyAgainLabel ? ` (${buyAgainLabel})` : ''}`, value: pour.fip.value, max: FIP_MAX.value },
-  ]
+    // Unrated, only a Buy Again answer says anything; the zeros don't.
+  ].filter((_, i) => rating !== undefined || (i === 4 && pour.buyAgain))
 
   const senses = [
     { label: 'Nose', tags: pour.fip.noseAromas, notes: pour.fip.noseNotes },
@@ -86,12 +89,12 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
       }
     >
       <div className={styles.header}>
-        <ScoreRing score={pour.rating} />
+        <ScoreRing score={rating} />
         <div className={styles.headerText}>
           <h2 id="pour-detail-title" className={styles.bottleName}>
             {bottle.name}
           </h2>
-          <div className={styles.tierLabel}>{tier.label}</div>
+          <div className={styles.tierLabel}>{tier?.label ?? NOT_RATED}</div>
           <div className={styles.date}>{dateFormatter.format(parseDisplayDate(pour.date))}</div>
         </div>
       </div>
@@ -108,6 +111,7 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
         </div>
       ) : null}
 
+      {scores.length > 0 ? (
       <dl className={`${styles.section} ${styles.scores}`} aria-label="Score breakdown">
         {scores.map((row) => (
           <div className={styles.scoreRow} key={row.label}>
@@ -121,6 +125,7 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
           </div>
         ))}
       </dl>
+      ) : null}
 
       {summary ? (
         <div className={styles.section}>

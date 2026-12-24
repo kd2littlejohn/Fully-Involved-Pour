@@ -18,6 +18,7 @@ import { useBottleInstancePicker } from '../pourWizard/useBottleInstancePicker'
 import type { Pour } from '../../data/types'
 import styles from './QuickPour.module.css'
 import { todayLocalIsoDate } from '../../data/localDate'
+import { formatRating, ratingOf } from '../fip/rating'
 
 interface QuickPourProps {
   bottleId: string
@@ -113,15 +114,16 @@ export function QuickPour({ bottleId, bottleName, onClose, onSaved }: QuickPourP
   }
 
   if (savedPour) {
-    const tier = fipTier(savedPour.rating)
+    const rating = ratingOf(savedPour)
+    const tier = rating === undefined ? undefined : fipTier(rating)
     return (
       <Modal title={`Pour Saved — ${bottleName}`} onClose={onClose}>
         <div className={styles.confirmation}>
-          <div className={styles.confirmScore} style={{ color: tier.color }}>
-            {savedPour.rating.toFixed(1)}
+          <div className={styles.confirmScore} style={{ color: tier?.color }}>
+            {formatRating(rating)}
           </div>
-          <div className={styles.confirmTier} style={{ color: tier.color }}>
-            {tier.label}
+          <div className={styles.confirmTier} style={{ color: tier?.color }}>
+            {tier?.label}
           </div>
           <p className={styles.confirmMessage}>Nice pour — saved to {bottleName}&rsquo;s story.</p>
         </div>

@@ -50,7 +50,7 @@ export function buildPalateInsightText(bottles: Bottle[], pours: Pour[]): Palate
 
   const pourCount = stats.pourCount
   const hasBaseline = pourCount >= BASELINE_MIN_POURS
-  const tier = fipTier(stats.averageScore)
+  const tier = stats.averageScore === undefined ? undefined : fipTier(stats.averageScore)
 
   const categoryAffinity = hasBaseline ? getCategoryAffinity(bottles, pours) : undefined
   const proofAffinity = hasBaseline ? getProofAffinity(bottles, pours) : undefined
@@ -111,7 +111,7 @@ export function buildPalateInsightText(bottles: Bottle[], pours: Pour[]): Palate
       ? `You used to average around ${proofEvolution.oldAverage.toFixed(0)} proof. Lately, you've been averaging closer to ${proofEvolution.newAverage.toFixed(0)} proof.`
       : undefined
 
-  const summaryText = `You've logged ${pourCount} ${pourCount === 1 ? 'pour' : 'pours'} so far, averaging ${stats.averageScore.toFixed(1)} — ${tier.label}.`
+  const summaryText = `You've logged ${pourCount} ${pourCount === 1 ? 'pour' : 'pours'} so far${stats.averageScore === undefined || !tier ? ', none rated yet' : `, averaging ${stats.averageScore.toFixed(1)} — ${tier.label}`}.`
 
   return {
     stats,

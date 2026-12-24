@@ -93,13 +93,13 @@ function familyOfLabel(label: string): FamilyId | undefined {
 }
 
 export function journeyMilestoneCandidates(input: NormalizedInput, blinds: BlindTastingResult[] | undefined): InsightCandidate[] {
-  const { pours, bottleById, today } = input
+  const { pours, allPours, bottleById, today } = input
   const out: InsightCandidate[] = []
   const isFresh = (date: string) => daysBetween(date, today) <= MILESTONE_FRESH_DAYS && daysBetween(date, today) >= 0
   const base = CATEGORY_WEIGHT['journey-milestone']
 
   // First tasting.
-  if (pours.length === 1 && isFresh(pours[0]!.date)) {
+  if (allPours.length === 1 && pours.length === 1 && isFresh(pours[0]!.date)) {
     const first = pours[0]!
     const name = bottleById.get(first.bottleId)?.name
     out.push({
@@ -154,7 +154,7 @@ export function journeyMilestoneCandidates(input: NormalizedInput, blinds: Blind
   }
 
   // A flavor family your latest pour introduced.
-  const tagged = pours.filter((p) => pourFlavorLabels(p).size > 0)
+  const tagged = allPours.filter((p) => pourFlavorLabels(p).size > 0)
   const latest = tagged[tagged.length - 1]
   if (latest && tagged.length >= 3 && isFresh(latest.date)) {
     const earlier = new Set<FamilyId>()

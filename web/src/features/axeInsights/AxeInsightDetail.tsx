@@ -9,6 +9,7 @@ import { usePourHub } from '../startAPour/usePourHub'
 import { CATEGORY_LABEL, confidenceText, formatFactValue, periodText } from './insightDisplay'
 import type { InsightAction, InsightCandidate } from './engine'
 import styles from './AxeInsightDetail.module.css'
+import { formatRating, ratingOf } from '../fip/rating'
 
 interface AxeInsightDetailProps {
   insight: InsightCandidate
@@ -40,6 +41,15 @@ function actionHref(action: InsightAction): string | undefined {
 // The expanded AXE Insight. Wording may be AXE's (validated server-side);
 // everything under "Verified from your records" is the engine's own facts
 // and the user's own records, never model output.
+function RecordScore({ rating }: { rating: number | undefined }) {
+  const tier = rating === undefined ? undefined : fipTier(rating)
+  return (
+    <span className={styles.recordScore} style={{ color: tier?.color }} title={tier?.label}>
+      {formatRating(rating)}
+    </span>
+  )
+}
+
 export function AxeInsightDetail({ insight, explanation, bottles, pours, onAskAxe, onClose }: AxeInsightDetailProps) {
   const hub = usePourHub()
   const bottleById = new Map(bottles.map((b) => [b.id, b]))
@@ -89,9 +99,7 @@ export function AxeInsightDetail({ insight, explanation, bottles, pours, onAskAx
                 <li key={pour.id} className={styles.record}>
                   <span className={styles.recordName}>{bottleById.get(pour.bottleId)?.name ?? 'A bottle no longer in your bar'}</span>
                   <span className={styles.recordDate}>{dateFormatter.format(parseLocalDate(pour.date))}</span>
-                  <span className={styles.recordScore} style={{ color: fipTier(pour.rating).color }} title={fipTier(pour.rating).label}>
-                    {pour.rating.toFixed(1)}
-                  </span>
+                  <RecordScore rating={ratingOf(pour)} />
                 </li>
               ))}
             </ul>

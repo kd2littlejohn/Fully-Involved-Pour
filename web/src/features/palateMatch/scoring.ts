@@ -2,6 +2,7 @@ import type { Bottle, Pour } from '../../data/types'
 import type { PalateProfile } from '../yourPalate/palateProfile'
 import { TOP_RATED_THRESHOLD, TOP_RATED_MIN_POURS, bucketForProof } from '../yourPalate/selectors'
 import { flavorRadarValues, collectionFlavorRadarValues } from '../flavorRadar/flavorCategories'
+import { ratingOf } from '../fip/rating'
 
 export type PalateMatchConfidence = 'low' | 'medium' | 'high'
 export type PalateMatchStatus = 'still-learning' | 'scored'
@@ -46,7 +47,7 @@ function radarSimilarity(a: number[], b: number[]): number {
 // ~40% — does this bottle's own flavor profile resemble the blended flavor
 // profile behind the user's highest-rated pours overall?
 function flavorOverlapSignal(candidate: Bottle, bottles: Bottle[], pours: Pour[]): Signal | undefined {
-  const highRated = pours.filter((p) => p.rating >= TOP_RATED_THRESHOLD)
+  const highRated = pours.filter((p) => (ratingOf(p) ?? 0) >= TOP_RATED_THRESHOLD)
   if (highRated.length < TOP_RATED_MIN_POURS) return undefined
 
   const relevantIds = new Set(highRated.map((p) => p.bottleId))
@@ -87,7 +88,7 @@ function similarHighRatedSignal(candidate: Bottle, bottles: Bottle[], pours: Pou
   const candidateRadar = flavorRadarValues(candidate, pours)
   if (!candidateRadar) return undefined
 
-  const highRated = pours.filter((p) => p.rating >= TOP_RATED_THRESHOLD && p.bottleId !== candidate.id)
+  const highRated = pours.filter((p) => (ratingOf(p) ?? 0) >= TOP_RATED_THRESHOLD && p.bottleId !== candidate.id)
   if (highRated.length < TOP_RATED_MIN_POURS) return undefined
 
   const highRatedBottleIds = new Set(highRated.map((p) => p.bottleId))

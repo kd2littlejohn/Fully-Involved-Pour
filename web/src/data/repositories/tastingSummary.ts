@@ -8,7 +8,8 @@ export interface TastingSummaryInput {
   palateFlavors: string[]
   palateNotes?: string
   finishNotes?: string
-  rating: number
+  // Absent when the pour isn't rated.
+  rating?: number
 }
 
 interface GenerateTastingSummaryResult {
@@ -50,7 +51,7 @@ const mockSummaries = new Map<string, string>()
 function mockSummaryFor(input: TastingSummaryInput): string {
   const tags = [...input.noseAromas, ...input.palateFlavors].slice(0, 3)
   return tags.length > 0
-    ? `You picked up on ${tags.join(', ').toLowerCase()}, landing at ${input.rating.toFixed(1)}.`
+    ? `You picked up on ${tags.join(', ').toLowerCase()}${input.rating === undefined ? '' : `, landing at ${input.rating.toFixed(1)}`}.`
     : 'A pour worth remembering, by the sound of your notes.'
 }
 

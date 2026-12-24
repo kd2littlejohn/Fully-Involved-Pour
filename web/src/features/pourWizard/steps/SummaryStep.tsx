@@ -5,7 +5,7 @@ import { Field, controlClassName } from '../../../components/ui/Field'
 import { Button } from '../../../components/ui/Button'
 import { TapChip } from '../../../components/ui/TapChip'
 import type { AiNoteField } from '../../../data/types'
-import { FIP_MAX, buyAgainToValueScore, computeFipTotal } from '../../fip/scoring'
+import { FIP_MAX, buyAgainToValueScore } from '../../fip/scoring'
 import { fipTier } from '../../fip/tiers'
 import { generateTastingProfile } from '../../../data/repositories/ai'
 import { normalizeTags } from '../../flavorTaxonomy/normalizeTags'
@@ -13,11 +13,12 @@ import { MemoryPhotoField } from '../MemoryPhotoField'
 import type { StepProps } from './StepProps'
 import stepStyles from './steps.module.css'
 import styles from './SummaryStep.module.css'
+import { NOT_RATED, scoreFrom } from '../../fip/rating'
 
 export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepProps) {
   const value = buyAgainToValueScore(draft.buyAgain)
-  const total = computeFipTotal({ nose: draft.nose, palate: draft.palate, finish: draft.finish, complexity: draft.complexity, value })
-  const tier = fipTier(total)
+  const total = scoreFrom({ nose: draft.nose, palate: draft.palate, finish: draft.finish, complexity: draft.complexity, value })
+  const tier = total === undefined ? undefined : fipTier(total)
   const [generating, setGenerating] = useState(false)
   const [aiStatus, setAiStatus] = useState<string | null>(null)
 
@@ -69,8 +70,8 @@ export function SummaryStep({ draft, updateDraft, bottle, memoryPhoto }: StepPro
       <div className={styles.header}>
         <ScoreRing score={total} />
         <div className={styles.headerText}>
-          <div className={styles.tierLabel}>{tier.label}</div>
-          <div className={styles.tierMeaning}>{tier.meaning}</div>
+          <div className={styles.tierLabel}>{tier?.label ?? NOT_RATED}</div>
+          <div className={styles.tierMeaning}>{tier?.meaning ?? 'No score set, so this pour won’t count in your averages or preferences.'}</div>
         </div>
       </div>
 

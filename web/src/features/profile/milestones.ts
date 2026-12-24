@@ -1,6 +1,7 @@
 import type { Bottle, BlindRoom, Pour } from '../../data/types'
 import { fipTier } from '../fip/tiers'
 import { getFinishedDate } from '../bottleDetails/selectors'
+import { ratingOf } from '../fip/rating'
 
 export interface ProfileMilestone {
   id: string
@@ -31,12 +32,13 @@ export function getRecentMilestones(bottles: Bottle[], pours: Pour[], completedB
   }
 
   for (const pour of pours) {
-    if (fipTier(pour.rating).label !== 'Hall of Fame') continue
+    const rating = ratingOf(pour)
+    if (rating === undefined || fipTier(rating).label !== 'Hall of Fame') continue
     const bottleName = bottles.find((b) => b.id === pour.bottleId)?.name ?? 'a bottle'
     milestones.push({
       id: `hof-${pour.id}`,
       label: 'Hall of Fame Pour',
-      detail: `${bottleName} — ${pour.rating.toFixed(1)}`,
+      detail: `${bottleName} — ${rating.toFixed(1)}`,
       date: pour.date,
     })
   }

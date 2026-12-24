@@ -1,5 +1,6 @@
 import type { Bottle, Pour } from '../../data/types'
 import { buyAgainToValueScore } from '../fip/scoring'
+import { isRated, ratingOf } from '../fip/rating'
 
 export function round1(n: number): number {
   return Math.round(n * 10) / 10
@@ -11,7 +12,8 @@ export function round1(n: number): number {
 
 export interface PalateStats {
   pourCount: number
-  averageScore: number
+  // Rated pours only; undefined when none are.
+  averageScore: number | undefined
   averageComponents: { nose: number; palate: number; finish: number; complexity: number; value: number }
 }
 
@@ -26,14 +28,15 @@ export interface PalateStats {
 export function getPalateStats(pours: Pour[]): PalateStats | undefined {
   if (pours.length === 0) return undefined
   const n = pours.length
-  const withFip = pours.filter((p) => p.fip)
+  const rated = pours.filter(isRated)
+  const withFip = rated.filter((p) => p.fip)
   const avgComponent = (pick: (fip: Pour['fip']) => number | undefined) => {
     const values = withFip.map((p) => pick(p.fip)).filter((v): v is number => typeof v === 'number')
     return values.length > 0 ? round1(values.reduce((s, v) => s + v, 0) / values.length) : 0
   }
   return {
     pourCount: n,
-    averageScore: round1(pours.reduce((s, p) => s + p.rating, 0) / n),
+    averageScore: rated.length > 0 ? round1(rated.reduce((s, p) => s + p.rating, 0) / rated.length) : undefined,
     averageComponents: {
       nose: avgComponent((fip) => fip.nose),
       palate: avgComponent((fip) => fip.palate),
@@ -126,13 +129,18 @@ export interface CategoryAffinity {
 }
 
 export function getCategoryAffinity(bottles: Bottle[], pours: Pour[]): CategoryAffinity | undefined {
-  const byCategory = new Map<string, { count: number; ratingSum: number }>()
+  // Every pour counts toward "most poured"; only rated ones toward ratings.
+  const byCategory = new Map<string, { poured: number; count: number; ratingSum: number }>()
   for (const pour of pours) {
     const type = bottles.find((b) => b.id === pour.bottleId)?.type?.trim()
     if (!type) continue
-    const entry = byCategory.get(type) ?? { count: 0, ratingSum: 0 }
-    entry.count += 1
-    entry.ratingSum += pour.rating
+    const entry = byCategory.get(type) ?? { poured: 0, count: 0, ratingSum: 0 }
+    const rating = ratingOf(pour)
+    entry.poured += 1
+    if (rating !== undefined) {
+      entry.count += 1
+      entry.ratingSum += rating
+    }
     byCategory.set(type, entry)
   }
   if (byCategory.size === 0) return undefined
@@ -150,8 +158,8 @@ export function getCategoryAffinity(bottles: Bottle[], pours: Pour[]): CategoryA
     }
   }
 
-  const [category, stats] = [...byCategory.entries()].reduce((best, cur) => (cur[1].count > best[1].count ? cur : best))
-  return { mode: 'frequency-only', category, pourCount: stats.count }
+  const [category, stats] = [...byCategory.entries()].reduce((best, cur) => (cur[1].poured > best[1].poured ? cur : best))
+  return { mode: 'frequency-only', category, pourCount: stats.poured }
 }
 
 // ---------------------------------------------------------------------------
@@ -183,7 +191,7 @@ export interface ProofAffinity {
 
 export function getProofAffinity(bottles: Bottle[], pours: Pour[]): ProofAffinity | undefined {
   const byBucket = new Map<string, { count: number; ratingSum: number }>()
-  for (const pour of pours) {
+  for (const pour of pours.filter(isRated)) {
     const proof = bottles.find((b) => b.id === pour.bottleId)?.proof
     if (typeof proof !== 'number') continue
     const bucket = bucketForProof(proof)
@@ -248,7 +256,8 @@ export interface EvolutionInsight {
   delta: number
 }
 
-export function getPalateEvolution(pours: Pour[]): EvolutionInsight | undefined {
+export function getPalateEvolution(allPours: Pour[]): EvolutionInsight | undefined {
+  const pours = allPours.filter(isRated)
   if (pours.length < EVOLUTION_MIN_TOTAL_POURS) return undefined
   const sorted = [...pours].sort((a, b) => a.date.localeCompare(b.date))
   const oldest = sorted.slice(0, EVOLUTION_SAMPLE_SIZE)
