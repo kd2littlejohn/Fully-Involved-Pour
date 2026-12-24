@@ -12,6 +12,7 @@ import { whyYouMightLikeIt } from './whyYouMightLikeIt'
 import { friendTakeSummary, friendEvolutionInsight } from './describeFriendTake'
 import { RecommendToFriendModal } from './RecommendToFriendModal'
 import type { BottleBuyAgain, BottleStatus, FriendBottleTake, WouldReplace } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import styles from './FriendBottleQuickView.module.css'
 
 export interface FriendBottleQuickViewTarget {
@@ -44,7 +45,7 @@ const BUY_AGAIN_LABEL: Record<BottleBuyAgain, string> = {
 const REPLACE_LABEL: Record<WouldReplace, string> = { yes: 'Yes', maybe: 'Maybe', no: 'No' }
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
+  const d = parseDisplayDate(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }

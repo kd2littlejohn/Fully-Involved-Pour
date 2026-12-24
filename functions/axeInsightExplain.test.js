@@ -238,6 +238,21 @@ describe("follow-up questions about an insight (existing AXE chat)", () => {
     expect(system).toContain("Bottles involved: Rittenhouse, Pikesville");
   });
 
+  it("answers about a flavor insight with the same counts as FLAVOR COUNTS, recalculated from the current pours", async () => {
+    const flavored = (n) =>
+      Array.from({ length: n }, (_, i) => ({ id: `f${i}`, bottleId: `fb${i}`, date: daysAgo(100), rating: 8.5, fip: { ...fip(8.5), palateFlavors: i < 14 ? ["Vanilla", "Brown Sugar"] : ["Vanilla"] } }));
+    await resetUser("exp-flavor", { bottles: [], pours: flavored(16) });
+    await sync("exp-flavor");
+    const id = (await cacheOf("exp-flavor")).state.categories["flavor-discovery"].candidates[0].id;
+    // One more pour saved since the insight was cached.
+    await db.doc("users/exp-flavor").set({ bottles: [], pours: flavored(17) });
+    await ask("exp-flavor", id);
+    const system = sent[0].system;
+    expect(system).toContain("Vanilla is in 17, and Brown Sugar in 14.".replace(", and", " and"));
+    expect(system).toContain("Brown Sugar: in 14 of 17 bottles");
+    expect(system).not.toContain("of 16");
+  });
+
   it("can't pull another user's insight: ids resolve only in the caller's own cache", async () => {
     const aliceInsight = (await cacheOf("exp-alice")).state.selected.candidate.id;
     await sync("exp-bob");

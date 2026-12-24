@@ -94,7 +94,7 @@ describe('YourPalateSection', () => {
     expect(screen.getByText(/You used to average around 90 proof\. Lately, you've been averaging closer to 120 proof\./)).toBeInTheDocument()
   })
 
-  it('shows flavors preferred separately from flavors experienced, once two different high-rated bottles support it', () => {
+  it('shows flavors preferred separately from flavors experienced, once lower-rated pours show a real difference', () => {
     const highRated = (id: string, bottleId: string, rating: number, tags: string[]): Pour => ({
       id,
       bottleId,
@@ -103,9 +103,8 @@ describe('YourPalateSection', () => {
       fip: { nose: 2, palate: 3, finish: 1.5, complexity: 0.75, value: 0.75, total: rating, noseAromas: [], palateFlavors: tags },
     })
     const pours = [
-      highRated('p1', 'b1', 9.0, ['Vanilla']),
-      highRated('p2', 'b2', 8.5, ['Vanilla']),
-      highRated('p3', 'b1', 8.2, ['Vanilla']),
+      ...[1, 2, 3, 4, 5].map((i) => highRated(`p${i}`, i % 2 ? 'b1' : 'b2', 9.0, ['Vanilla'])),
+      ...[1, 2, 3, 4, 5].map((i) => highRated(`low${i}`, `x${i}`, 6.0, ['Oak'])),
     ]
     render(<YourPalateSection bottles={[bourbon, highProof]} pours={pours} />)
     const preferredLabel = screen.getByText('Flavors you tend to prefer')
@@ -127,7 +126,7 @@ describe('YourPalateSection', () => {
     const pours = [highRated('p1', 9.0), highRated('p2', 8.5), highRated('p3', 8.2)]
     render(<YourPalateSection bottles={[bourbon, untouched]} pours={pours} />)
     expect(screen.queryByText('Flavors you tend to prefer')).not.toBeInTheDocument()
-    expect(screen.getByText(/we.ll start showing flavors you tend to prefer/)).toBeInTheDocument()
+    expect(screen.getByText(/so there.s something to compare/)).toBeInTheDocument()
     // 'Untouched Bottle' (b3) has never been poured — its static 'Leather'
     // flavors field must not leak into either flavor measurement.
     expect(screen.queryByText('Leather')).not.toBeInTheDocument()

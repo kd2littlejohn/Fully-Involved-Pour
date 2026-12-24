@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Bottle, Pour } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import { FipScoreBadge } from '../ui/FipScoreBadge'
 import { BottlePlaceholder } from '../ui/BottlePlaceholder'
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu'
@@ -21,7 +22,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
 export function PourStoryCard({ pour, bottle, variant = 'standard', reason }: PourStoryCardProps) {
   const [detailOpen, setDetailOpen] = useState(false)
   const { updatePour } = useUserData()
-  const metaParts = [dateFormatter.format(new Date(pour.date)), pour.occasion].filter(Boolean)
+  const metaParts = [dateFormatter.format(parseDisplayDate(pour.date)), pour.occasion].filter(Boolean)
   // Quick Pour writes its optional note to pour.notes; the full wizard's
   // dedicated "memory" field is a separate, longer-form spot — either one is
   // a real short note worth surfacing here, memory takes priority since it's

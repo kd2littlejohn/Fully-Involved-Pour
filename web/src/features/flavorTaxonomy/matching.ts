@@ -21,7 +21,7 @@ function escapeRegExp(s: string): string {
 // the "simple plural variations" requirement without a full inflection
 // engine, and only ever adds an alternate spelling to match against, never
 // changes what a match resolves to (the canonical label is unaffected).
-function pluralAlternate(phrase: string): string | undefined {
+export function pluralAlternate(phrase: string): string | undefined {
   const words = phrase.split(' ')
   const last = words[words.length - 1]
   if (!last) return undefined

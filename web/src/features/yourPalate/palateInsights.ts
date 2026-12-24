@@ -10,10 +10,9 @@ import {
   getTopOccasion,
   getPalateEvolution,
   getProofEvolution,
-  getTopRatedFlavorTags,
-  type FlavorPreferenceRank,
   type PalateStats,
 } from './selectors'
+import { FLAVOR_COMPARE_MIN_POURS, getFlavorStats, preferredFlavors as selectPreferredFlavors, type FlavorStat } from './flavorStats'
 
 export const BASELINE_MIN_POURS = 3
 
@@ -25,9 +24,9 @@ export interface PalateInsightText {
   radarValues?: number[]
   /** "Flavors you've experienced most" — frequency only, tasted bottles only; says nothing about liking. */
   experiencedFlavors: FlavorTagRank[]
-  /** "Flavors you tend to prefer" — rating-aware, 8.0+ pours across 2+ different bottles (getTopRatedFlavorTags). */
-  preferredFlavors: FlavorPreferenceRank[]
-  /** Shown instead of preferred flavors once there's a baseline but not enough high-rated variety yet. */
+  /** "Flavors you tend to prefer" — clearly more common in 8.0+ pours than in lower-rated ones (flavorStats.ts). */
+  preferredFlavors: FlavorStat[]
+  /** Shown instead of preferred flavors once there's a baseline: too few pours to compare, or no clear difference. */
   preferredFlavorsNote?: string
   tastePatterns: string[]
   evolutionText?: string
@@ -35,7 +34,9 @@ export interface PalateInsightText {
 }
 
 export const PREFERRED_FLAVORS_PENDING_NOTE =
-  'Rate a few more pours 8+ across different bottles, and we\u2019ll start showing flavors you tend to prefer.'
+  `Flavors you tend to prefer will show here once you have at least ${FLAVOR_COMPARE_MIN_POURS} pours with flavor notes rated 8+ and ${FLAVOR_COMPARE_MIN_POURS} rated lower, so there\u2019s something to compare.`
+export const NO_FLAVOR_PREFERENCE_NOTE =
+  'No flavor clearly stands out in the pours you rate 8+ compared with the ones you rate lower.'
 
 // The validated, user-facing palate insights — everything Your Palate shows
 // (YourPalateSection), built once from the tested selectors. AXE consumes
@@ -61,8 +62,14 @@ export function buildPalateInsightText(bottles: Bottle[], pours: Pour[]): Palate
   const tasted = tastedBottles(bottles, pours)
   const radarValues = hasBaseline ? collectionFlavorRadarValues(tasted, pours) : undefined
   const experiencedFlavors = hasBaseline ? topFlavorTags(tasted, pours, 6) : []
-  const preferredFlavors = hasBaseline ? getTopRatedFlavorTags(pours) : []
-  const preferredFlavorsNote = hasBaseline && preferredFlavors.length === 0 ? PREFERRED_FLAVORS_PENDING_NOTE : undefined
+  const flavorStats = getFlavorStats(pours)
+  const preferredFlavors = hasBaseline ? selectPreferredFlavors(flavorStats) : []
+  const preferredFlavorsNote =
+    !hasBaseline || preferredFlavors.length > 0
+      ? undefined
+      : flavorStats.enoughToCompare
+        ? NO_FLAVOR_PREFERENCE_NOTE
+        : PREFERRED_FLAVORS_PENDING_NOTE
 
   const tastePatterns: string[] = []
   if (proofAffinity) {

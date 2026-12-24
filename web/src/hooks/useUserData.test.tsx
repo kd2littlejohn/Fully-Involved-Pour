@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { UserDataProvider, useUserData } from './useUserData'
-import { DEFAULT_PRIVACY_SETTINGS, type Bottle, type UserDoc } from '../data/types'
+import { DEFAULT_PRIVACY_SETTINGS, type Bottle, type Pour, type UserDoc } from '../data/types'
 
 const mockUseAuth = vi.fn()
 const mockFetchUserDoc = vi.fn()
@@ -10,6 +10,7 @@ const mockEnsureSearchableProfile = vi.fn()
 const mockReadCachedUserDoc = vi.fn()
 const mockSyncSharedCollection = vi.fn()
 const mockSaveUserDoc = vi.fn()
+const mockUpdatePoursInTransaction = vi.fn()
 const mockDeletePhotoIfSafe = vi.fn().mockResolvedValue(undefined)
 const mockDeleteSharedMomentsForStory = vi.fn().mockResolvedValue(undefined)
 
@@ -33,6 +34,7 @@ vi.mock('../data/repositories/userDoc', () => ({
   EMPTY_USER_DOC: { bottles: [], pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
   fetchUserDoc: (...args: unknown[]) => mockFetchUserDoc(...args),
   saveUserDoc: (...args: unknown[]) => mockSaveUserDoc(...args),
+  updatePoursInTransaction: (...args: unknown[]) => mockUpdatePoursInTransaction(...args),
 }))
 
 vi.mock('../data/repositories/username', () => ({
@@ -1993,5 +1995,65 @@ describe('useUserData — saved event tastings (My Tastings)', () => {
     await waitFor(() => expect(result.current.userDoc.bottles).toHaveLength(1))
     mockSaveUserDoc.mockRejectedValueOnce(new Error('offline'))
     await expect(result.current.saveSavedTastings([entry('A', 8)])).rejects.toThrow('offline')
+  })
+})
+
+describe('useUserData — flavor tags', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockReadCachedUserDoc.mockReturnValue(undefined)
+    mockFetchProfile.mockResolvedValue(undefined)
+    mockEnsureSearchableProfile.mockImplementation((_uid: string, existing: unknown) => Promise.resolve(existing))
+    mockSyncSharedCollection.mockResolvedValue(undefined)
+    mockSaveUserDoc.mockResolvedValue(undefined)
+    mockUseAuth.mockReturnValue({ user: { uid: 'user-1' }, loading: false })
+  })
+
+  const fip = (palateFlavors: string[]) => ({ nose: 2, palate: 3, finish: 1.5, complexity: 0.8, value: 1, total: 8.3, noseAromas: [], palateFlavors })
+  const storedPour = (palateFlavors: string[]): Pour => ({ id: 'p1', bottleId: 'b1', date: '2026-11-08', rating: 8.3, fip: fip(palateFlavors) })
+  const repeated = ['Brown Sugar', 'Vanilla', 'brown sugar', 'vanilla']
+
+  async function open(pours: Pour[]) {
+    mockFetchUserDoc.mockResolvedValue({ ...docWithOneBottle('b1'), pours })
+    const view = renderHook(() => useUserData(), { wrapper: UserDataProvider })
+    await waitFor(() => expect(view.result.current.userDoc.bottles).toHaveLength(1))
+    return view.result
+  }
+
+  it('normalizes and dedupes on a new pour and on an edit', async () => {
+    const result = await open([storedPour([])])
+    const saved = await result.current.addPour({ bottleId: 'b1', date: '2026-11-08', rating: 8.3, fip: fip(repeated) })
+    expect(saved?.fip.palateFlavors).toEqual(['Brown Sugar', 'Vanilla'])
+    expect(mockSaveUserDoc.mock.lastCall![1].pours[1].fip.palateFlavors).toEqual(['Brown Sugar', 'Vanilla'])
+
+    await waitFor(() => expect(result.current.userDoc.pours).toHaveLength(2))
+    await result.current.updatePour('p1', { date: '2026-11-08', rating: 8.3, fip: fip(repeated) })
+    expect(mockSaveUserDoc.mock.lastCall![1].pours[0].fip.palateFlavors).toEqual(['Brown Sugar', 'Vanilla'])
+  })
+
+  it('never rewrites saved tags just by loading them', async () => {
+    const result = await open([storedPour(repeated)])
+    expect(result.current.userDoc.pours[0]!.fip.palateFlavors).toEqual(repeated)
+    expect(mockSaveUserDoc).not.toHaveBeenCalled()
+    expect(mockUpdatePoursInTransaction).not.toHaveBeenCalled()
+  })
+
+  it("applies a cleanup to the server's current pours, not this tab's copy", async () => {
+    const result = await open([storedPour(repeated)])
+    // Another device added a pour since this tab loaded.
+    const onServer = [storedPour(repeated), { ...storedPour(['Honey']), id: 'p2' }]
+    let written: Pour[] | undefined
+    mockUpdatePoursInTransaction.mockImplementation(async (_uid: string, edit: (p: Pour[]) => Pour[] | undefined) => {
+      written = edit(onServer)
+    })
+    const change = { pourId: 'p1', field: 'palateFlavors' as const, before: repeated, after: ['Brown Sugar', 'Vanilla'] }
+    expect(await result.current.applyPourTagChanges([change])).toEqual({ applied: 1, skipped: 0 })
+    expect(written).toHaveLength(2)
+    expect(written![0]!.fip.palateFlavors).toEqual(['Brown Sugar', 'Vanilla'])
+    await waitFor(() => expect(result.current.userDoc.pours).toHaveLength(2))
+
+    onServer[0] = storedPour(['Cherry'])
+    expect(await result.current.applyPourTagChanges([change])).toEqual({ applied: 0, skipped: 1 })
+    expect(written).toBeUndefined()
   })
 })

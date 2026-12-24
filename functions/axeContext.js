@@ -44,6 +44,8 @@ const SCREEN_DESCRIPTIONS = {
 };
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const { getFlavorStats, preferredFlavors } = require("./generated/axeInsightsEngine");
+
 const MAX_FACTS = 12;
 const MAX_FACT_LENGTH = 200;
 const MAX_TAGS = 16;
@@ -209,8 +211,7 @@ function sanitizePalate(raw) {
     maturity: MATURITY_LABELS.includes(raw.maturity) ? raw.maturity : undefined,
     summary: clean(raw.summary, 200) || undefined,
     experiencedFlavors: cleanList(raw.experiencedFlavors, 6, 40),
-    preferredFlavors: cleanList(raw.preferredFlavors, 4, 40),
-    preferredFlavorsNote: clean(raw.preferredFlavorsNote, 200) || undefined,
+    // Preferred flavors are not taken from the client: see flavorSection.
     patterns: cleanList(raw.patterns, 8, 240),
     trends: cleanList(raw.trends, 3, 240),
   };
@@ -230,11 +231,37 @@ function palateSection(palate) {
     palate.experiencedFlavors.length
       ? `  flavors experienced most (how often they come up — NOT a preference): ${palate.experiencedFlavors.join(", ")}`
       : null,
-    palate.preferredFlavors.length
-      ? `  flavors they tend to prefer (in pours rated 8+ across 2+ different bottles): ${palate.preferredFlavors.join(", ")}`
-      : "  flavors they tend to prefer: NOT ENOUGH DATA — never state or imply a flavor preference.",
     ...palate.patterns.map((line) => `  - ${line}`),
     ...palate.trends.map((line) => `  - trend: ${line}`),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+const MAX_FLAVOR_LINES = 24;
+
+// Every flavor figure AXE may state, from getFlavorStats: the same function
+// and pours the insight card's numbers come from. AXE only ever sees some
+// of the pours below, so any count it made itself would be wrong.
+function flavorSection(userDoc) {
+  const stats = getFlavorStats(userDoc.pours);
+  if (stats.highPours + stats.lowPours === 0) return "FLAVOR COUNTS: no pours with flavor notes yet.";
+  const cut = stats.threshold.toFixed(1);
+  const preferred = preferredFlavors(stats).map((f) => f.tag);
+  const lines = stats.flavors.slice(0, MAX_FLAVOR_LINES).map((f) => {
+    const high = stats.highPours ? `in ${f.highBottles} of ${stats.highBottles} bottles and ${f.highPours} of ${stats.highPours} pours rated ${cut}+` : null;
+    const low = stats.lowPours ? `in ${f.lowPours} of ${stats.lowPours} pours rated below ${cut}` : null;
+    return `  - ${f.tag}: ${[high, low].filter(Boolean).join("; ")}`;
+  });
+  return [
+    "FLAVOR COUNTS (computed by FIP from every pour with flavor notes; the only flavor figures you may state, each for its own flavor):",
+    ...lines,
+    stats.flavors.length > MAX_FLAVOR_LINES ? `  - ${stats.flavors.length - MAX_FLAVOR_LINES} rarer flavors not listed` : null,
+    preferred.length
+      ? `  flavors they tend to prefer (clearly more common in pours rated ${cut}+ than in lower ones): ${preferred.join(", ")}`
+      : stats.enoughToCompare
+        ? `  flavors they tend to prefer: NONE STANDS OUT. No flavor is clearly more common in pours rated ${cut}+ than in lower ones. Never state or imply a flavor preference.`
+        : `  flavors they tend to prefer: NOT ENOUGH DATA to compare pours rated ${cut}+ with lower ones. Never state or imply a flavor preference.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -407,6 +434,7 @@ function buildAxeContext(rawUserDoc, context, extras = {}) {
   }
   if (!concealBlind) {
     sections.push(collectionSection(userDoc));
+    sections.push(flavorSection(userDoc));
   }
   if (context.bottleId && ["bottle", "pour-recommendation", "log-tasting"].includes(screen)) {
     sections.push(selectedBottleSection(userDoc, context.bottleId));
@@ -464,7 +492,8 @@ Rules:
 6. Logging a tasting: help them find words for what they notice (aromas, flavors, finish, complexity) with suggestions and questions. Never fill in their notes for them or tell them what they "should" be tasting.
 7. Blind Room: when identities are concealed, never reveal, guess, hint at, or narrow down which bottle is which — even if asked directly. Help with organizing the flight, tasting technique, and interpreting results after the reveal.
 8. Friends: you only know the user's own data. Never claim knowledge of a friend's collection or notes.
-9. Palate: if there's not enough tasting data, say so honestly instead of drawing conclusions. Only describe a flavor as something they like or prefer if it's listed under "flavors they tend to prefer"; flavors "experienced most" only mean they come up often.`;
+9. Palate: if there's not enough tasting data, say so honestly instead of drawing conclusions. Only describe a flavor as something they like or prefer if it's listed under "flavors they tend to prefer"; flavors "experienced most" only mean they come up often.
+10. Never count or tally anything about flavors yourself. The bottles and pours listed below are only part of their records. For how often a flavor appears, quote FLAVOR COUNTS exactly, giving each flavor its own figure; never apply one flavor's figure to a group. If a flavor isn't listed there, say you don't have a count for it.`;
 
 function buildAxeSystemPrompt(contextText) {
   return `${AXE_PERSONA}\n\nUSER DATA (their own FIP records):\n<user_data>\n${contextText}\n</user_data>`;

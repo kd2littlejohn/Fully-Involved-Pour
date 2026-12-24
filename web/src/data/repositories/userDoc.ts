@@ -1,6 +1,6 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, runTransaction, setDoc } from 'firebase/firestore'
 import { db } from '../firebase'
-import type { UserDoc } from '../types'
+import type { Pour, UserDoc } from '../types'
 import { requestAxeInsightsSync } from './axeInsights'
 
 export const EMPTY_USER_DOC: UserDoc = {
@@ -40,4 +40,17 @@ const INSIGHT_FIELDS: (keyof UserDoc)[] = ['pours', 'bottles']
 export async function saveUserDoc(uid: string, patch: Partial<UserDoc>): Promise<void> {
   await setDoc(userDocRef(uid), { ...patch, updatedAt: Date.now() }, { merge: true })
   if (INSIGHT_FIELDS.some((field) => field in patch)) requestAxeInsightsSync(uid, 'data-changed')
+}
+
+// Edits the stored pours atomically: `edit` gets the list as it is on the
+// server and returns the new one, or undefined to write nothing. Fails
+// offline instead of queueing.
+export async function updatePoursInTransaction(uid: string, edit: (pours: Pour[]) => Pour[] | undefined): Promise<void> {
+  const wrote = await runTransaction(db, async (tx) => {
+    const data = (await tx.get(userDocRef(uid))).data() as Partial<UserDoc> | undefined
+    const next = edit(data?.pours ?? [])
+    if (next) tx.set(userDocRef(uid), { pours: next, updatedAt: Date.now() }, { merge: true })
+    return next !== undefined
+  })
+  if (wrote) requestAxeInsightsSync(uid, 'data-changed')
 }

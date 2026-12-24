@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Memory } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import { MemoryDetail } from '../../features/memories/MemoryDetail'
 import styles from './MemoryCard.module.css'
 
@@ -13,7 +14,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
 export function MemoryCard({ memory, bottleName }: MemoryCardProps) {
   const [detailOpen, setDetailOpen] = useState(false)
   const metaParts = [
-    dateFormatter.format(new Date(memory.date)),
+    dateFormatter.format(parseDisplayDate(memory.date)),
     memory.occasion,
     memory.people.length > 0 ? memory.people.join(', ') : undefined,
     bottleName,

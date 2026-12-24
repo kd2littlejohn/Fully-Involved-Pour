@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Bottle, Pour } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
@@ -91,7 +92,7 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
             {bottle.name}
           </h2>
           <div className={styles.tierLabel}>{tier.label}</div>
-          <div className={styles.date}>{dateFormatter.format(new Date(pour.date))}</div>
+          <div className={styles.date}>{dateFormatter.format(parseDisplayDate(pour.date))}</div>
         </div>
       </div>
 

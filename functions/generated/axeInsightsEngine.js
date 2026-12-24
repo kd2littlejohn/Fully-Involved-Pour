@@ -53,6 +53,15 @@ function daysBetween(from, to) {
 function isValidRating(value) {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10;
 }
+function validPours(input) {
+	const seen = /* @__PURE__ */ new Set();
+	return input.filter((pour) => {
+		if (!pour || typeof pour.id !== "string" || seen.has(pour.id)) return false;
+		if (typeof pour.bottleId !== "string" || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) return false;
+		seen.add(pour.id);
+		return true;
+	});
+}
 function normalizeInput(input) {
 	const bottles = [];
 	const bottleById = /* @__PURE__ */ new Map();
@@ -61,19 +70,10 @@ function normalizeInput(input) {
 		bottleById.set(bottle.id, bottle);
 		bottles.push(bottle);
 	}
-	const seen = /* @__PURE__ */ new Set();
-	const pours = [];
-	for (const pour of input.pours ?? []) {
-		if (!pour || typeof pour.id !== "string" || seen.has(pour.id)) continue;
-		if (typeof pour.bottleId !== "string" || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) continue;
-		seen.add(pour.id);
-		pours.push(pour);
-	}
-	pours.sort((a, b) => a.date.localeCompare(b.date));
 	return {
 		bottles,
 		bottleById,
-		pours,
+		pours: validPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date)),
 		today: isCalendarDate(input.today) ? input.today : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
 	};
 }
@@ -113,103 +113,6 @@ const MONTHS = [
 function formatCalendarDate(date) {
 	const [y, m, d] = date.split("-").map(Number);
 	return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
-}
-//#endregion
-//#region src/features/axeInsights/engine/fingerprint.ts
-function stable(value) {
-	if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-	if (Array.isArray(value)) return `[${value.map((v) => v === void 0 ? "null" : stable(v)).join(",")}]`;
-	return `{${Object.entries(value).filter(([, v]) => v !== void 0).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(",")}}`;
-}
-function hash(value) {
-	const text = stable(value);
-	let h1 = 2166136261;
-	let h2 = 16777619;
-	for (let i = 0; i < text.length; i++) {
-		const c = text.charCodeAt(i);
-		h1 = Math.imul(h1 ^ c, 16777619);
-		h2 = Math.imul(h2 ^ c, 2166136261);
-	}
-	return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
-}
-const ratingSlice = (p) => [
-	p.id,
-	p.bottleId,
-	p.date,
-	p.rating
-];
-const flavorSlice = (p) => [...ratingSlice(p), p.fip ? [
-	p.fip.noseAromas,
-	p.fip.palateFlavors,
-	p.fip.finishTags,
-	p.fip.noseNotes,
-	p.fip.palateNotes,
-	p.fip.finishNotes,
-	p.fip.complexityNotes
-] : null];
-const componentSlice = (p) => [...ratingSlice(p), p.fip ? [
-	p.fip.nose,
-	p.fip.palate,
-	p.fip.finish,
-	p.fip.complexity,
-	p.fip.value
-] : null];
-const styleSlice = (b) => [
-	b.id,
-	b.type,
-	b.proof
-];
-const shelfSlice = (b) => [
-	b.id,
-	b.name,
-	b.status,
-	b.quantity,
-	b.type,
-	b.proof
-];
-const blindSlice = (blinds) => blinds ?? [];
-function inputFingerprints(input) {
-	const pours = input.pours ?? [];
-	const bottles = input.bottles ?? [];
-	return {
-		"palate-evolution": hash([
-			"pe1",
-			pours.map(componentSlice),
-			bottles.map(styleSlice)
-		]),
-		"flavor-discovery": hash(["fd1", pours.map(flavorSlice)]),
-		"collection-discovery": hash([
-			"cd1",
-			pours.map(ratingSlice),
-			bottles.map(shelfSlice)
-		]),
-		"bottle-rediscovery": hash([
-			"br1",
-			pours.map(ratingSlice),
-			bottles.map(shelfSlice),
-			input.today
-		]),
-		"blind-discovery": hash([
-			"bd1",
-			blindSlice(input.blindTastings),
-			pours.map(ratingSlice),
-			input.today
-		]),
-		"journey-milestone": hash([
-			"jm1",
-			pours.map(flavorSlice),
-			bottles.map((b) => [b.id, b.name]),
-			blindSlice(input.blindTastings),
-			input.today
-		])
-	};
-}
-function candidateFingerprint(candidate) {
-	const { priority: _priority, ...content } = candidate;
-	return hash(content);
-}
-function candidatesFingerprint(candidates) {
-	return hash(candidates.map(candidateFingerprint));
 }
 //#endregion
 //#region src/features/flavorTaxonomy/taxonomy.ts
@@ -710,17 +613,10 @@ function findFinishDescriptor(label) {
 	return FINISH_DESCRIPTORS.find((d) => d.label === label);
 }
 //#endregion
-//#region src/features/fip/scoring.ts
-const FIP_MAX = {
-	nose: 2.5,
-	palate: 3.5,
-	finish: 2,
-	complexity: 1,
-	value: 1
-};
-[...FLAVOR_DESCRIPTORS.map((d) => d.label)];
-//#endregion
 //#region src/features/flavorTaxonomy/matching.ts
+function normalizeToken(s) {
+	return s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+}
 function escapeRegExp(s) {
 	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -775,15 +671,51 @@ function matchDescriptorsInText(text) {
 	}
 	return result;
 }
+//#endregion
+//#region src/features/flavorTaxonomy/normalizeTags.ts
+function tagKey(tag) {
+	return normalizeToken(tag.replace(/[’‘]/g, "'").replace(/-/g, " "));
+}
+let cachedLabels;
+function canonicalLabels() {
+	if (cachedLabels) return cachedLabels;
+	const map = /* @__PURE__ */ new Map();
+	const add = (phrase, label) => {
+		const key = phrase ? tagKey(phrase) : "";
+		if (key && !map.has(key)) map.set(key, label);
+	};
+	for (const d of [...FLAVOR_DESCRIPTORS, ...FINISH_DESCRIPTORS]) add(d.label, d.label);
+	for (const d of FLAVOR_DESCRIPTORS) {
+		for (const alias of d.aliases ?? []) add(alias, d.label);
+		for (const phrase of [d.label, ...d.aliases ?? []]) add(pluralAlternate(phrase), d.label);
+	}
+	return cachedLabels = map;
+}
+function canonicalTag(tag) {
+	const known = canonicalLabels().get(tagKey(tag));
+	if (known) return known;
+	const tidy = tag.trim().replace(/\s+/g, " ");
+	return tidy === tidy.toLowerCase() ? tidy.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : tidy;
+}
+function normalizeTags(tags) {
+	const seen = /* @__PURE__ */ new Map();
+	for (const raw of Array.isArray(tags) ? tags : []) {
+		if (typeof raw !== "string" || !raw.trim()) continue;
+		const label = canonicalTag(raw);
+		const key = tagKey(label) || label;
+		if (!seen.has(key)) seen.set(key, label);
+	}
+	return [...seen.values()];
+}
 Object.fromEntries(FLAVOR_FAMILIES.map((f) => [f.shortLabel, f.identityLabel]));
 function pourFlavorLabels(pour) {
 	const fip = pour.fip;
 	if (!fip) return /* @__PURE__ */ new Set();
-	const labels = /* @__PURE__ */ new Set([
+	const labels = new Set(normalizeTags([
 		...fip.noseAromas ?? [],
 		...fip.palateFlavors ?? [],
 		...fip.finishTags ?? []
-	]);
+	]));
 	for (const text of [
 		fip.noseNotes,
 		fip.palateNotes,
@@ -794,6 +726,16 @@ function pourFlavorLabels(pour) {
 	for (const label of labels) if (findDescriptor(label) || findFinishDescriptor(label)) result.add(label);
 	return result;
 }
+//#endregion
+//#region src/features/fip/scoring.ts
+const FIP_MAX = {
+	nose: 2.5,
+	palate: 3.5,
+	finish: 2,
+	complexity: 1,
+	value: 1
+};
+[...FLAVOR_DESCRIPTORS.map((d) => d.label)];
 //#endregion
 //#region src/features/yourPalate/selectors.ts
 function round1(n) {
@@ -927,22 +869,173 @@ function getProofEvolution(bottles, pours) {
 		delta
 	};
 }
-function getTopRatedFlavorTags(pours, limit = 4) {
-	const highRated = pours.filter((p) => p.rating >= 8);
-	if (highRated.length < 3) return [];
-	const labelsByBottle = /* @__PURE__ */ new Map();
-	for (const pour of highRated) {
-		const labels = labelsByBottle.get(pour.bottleId) ?? /* @__PURE__ */ new Set();
-		for (const label of pourFlavorLabels(pour)) labels.add(label);
-		labelsByBottle.set(pour.bottleId, labels);
+const FLAVOR_MIN_GAP = .2;
+const FLAVOR_MIN_Z = 1.96;
+const share = (n, total) => total > 0 ? n / total : 0;
+function standsOut(f, t) {
+	if (!t.enoughToCompare || f.highBottles < 2) return false;
+	const reaches = (gap) => Math.round(gap * 1e6) / 1e6 >= FLAVOR_MIN_GAP;
+	const gap = share(f.highPours, t.highPours) - share(f.lowPours, t.lowPours);
+	if (!reaches(gap)) return false;
+	if (!reaches(share(f.highBottles, t.highBottles) - share(f.lowBottles, t.lowBottles))) return false;
+	const pooled = (f.highPours + f.lowPours) / (t.highPours + t.lowPours);
+	return gap / Math.sqrt(pooled * (1 - pooled) * (1 / t.highPours + 1 / t.lowPours)) >= FLAVOR_MIN_Z;
+}
+function flavorsOf(pour) {
+	return [...pourFlavorLabels(pour)].filter((l) => findDescriptor(l) || findFinishDescriptor(l)?.family);
+}
+function getFlavorStats(pours) {
+	const side = () => ({
+		pours: 0,
+		bottles: /* @__PURE__ */ new Set(),
+		tags: /* @__PURE__ */ new Map()
+	});
+	const high = side();
+	const low = side();
+	for (const pour of validPours(pours)) {
+		const labels = flavorsOf(pour);
+		if (labels.length === 0) continue;
+		const s = pour.rating >= 8 ? high : low;
+		s.pours += 1;
+		s.bottles.add(pour.bottleId);
+		for (const label of labels) {
+			const entry = s.tags.get(label) ?? {
+				pours: 0,
+				bottles: /* @__PURE__ */ new Set()
+			};
+			entry.pours += 1;
+			entry.bottles.add(pour.bottleId);
+			s.tags.set(label, entry);
+		}
 	}
-	if (labelsByBottle.size < 2) return [];
-	const bottleCountByLabel = /* @__PURE__ */ new Map();
-	for (const labels of labelsByBottle.values()) for (const label of labels) bottleCountByLabel.set(label, (bottleCountByLabel.get(label) ?? 0) + 1);
-	return [...bottleCountByLabel.entries()].map(([tag, bottleCount]) => ({
-		tag,
-		bottleCount
-	})).sort((a, b) => b.bottleCount - a.bottleCount || a.tag.localeCompare(b.tag)).slice(0, limit);
+	const totals = {
+		threshold: 8,
+		highPours: high.pours,
+		highBottles: high.bottles.size,
+		lowPours: low.pours,
+		lowBottles: low.bottles.size,
+		enoughToCompare: Math.min(high.pours, low.pours) >= 5
+	};
+	const flavors = [.../* @__PURE__ */ new Set([...high.tags.keys(), ...low.tags.keys()])].map((tag) => {
+		const h = high.tags.get(tag);
+		const l = low.tags.get(tag);
+		const counts = {
+			tag,
+			highPours: h?.pours ?? 0,
+			highBottles: h?.bottles.size ?? 0,
+			lowPours: l?.pours ?? 0,
+			lowBottles: l?.bottles.size ?? 0
+		};
+		return {
+			...counts,
+			preferred: standsOut(counts, totals)
+		};
+	}).sort((a, b) => b.highBottles - a.highBottles || b.highPours - a.highPours || b.lowPours - a.lowPours || (a.tag < b.tag ? -1 : 1));
+	return {
+		...totals,
+		flavors
+	};
+}
+function preferredFlavors(stats, limit = 4) {
+	const gap = (f) => share(f.highPours, stats.highPours) - share(f.lowPours, stats.lowPours);
+	return stats.flavors.filter((f) => f.preferred).sort((a, b) => gap(b) - gap(a) || (a.tag < b.tag ? -1 : 1)).slice(0, limit);
+}
+//#endregion
+//#region src/features/axeInsights/engine/fingerprint.ts
+function stable(value) {
+	if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+	if (Array.isArray(value)) return `[${value.map((v) => v === void 0 ? "null" : stable(v)).join(",")}]`;
+	return `{${Object.entries(value).filter(([, v]) => v !== void 0).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(",")}}`;
+}
+function hash(value) {
+	const text = stable(value);
+	let h1 = 2166136261;
+	let h2 = 16777619;
+	for (let i = 0; i < text.length; i++) {
+		const c = text.charCodeAt(i);
+		h1 = Math.imul(h1 ^ c, 16777619);
+		h2 = Math.imul(h2 ^ c, 2166136261);
+	}
+	return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+const ratingSlice = (p) => [
+	p.id,
+	p.bottleId,
+	p.date,
+	p.rating
+];
+const flavorSlice = (p) => [...ratingSlice(p), p.fip ? [
+	p.fip.noseAromas,
+	p.fip.palateFlavors,
+	p.fip.finishTags,
+	p.fip.noseNotes,
+	p.fip.palateNotes,
+	p.fip.finishNotes,
+	p.fip.complexityNotes
+] : null];
+const componentSlice = (p) => [...ratingSlice(p), p.fip ? [
+	p.fip.nose,
+	p.fip.palate,
+	p.fip.finish,
+	p.fip.complexity,
+	p.fip.value
+] : null];
+const styleSlice = (b) => [
+	b.id,
+	b.type,
+	b.proof
+];
+const shelfSlice = (b) => [
+	b.id,
+	b.name,
+	b.status,
+	b.quantity,
+	b.type,
+	b.proof
+];
+const blindSlice = (blinds) => blinds ?? [];
+function inputFingerprints(input) {
+	const pours = input.pours ?? [];
+	const bottles = input.bottles ?? [];
+	return {
+		"palate-evolution": hash([
+			"pe1",
+			pours.map(componentSlice),
+			bottles.map(styleSlice)
+		]),
+		"flavor-discovery": hash(["fd2", pours.map(flavorSlice)]),
+		"collection-discovery": hash([
+			"cd1",
+			pours.map(ratingSlice),
+			bottles.map(shelfSlice)
+		]),
+		"bottle-rediscovery": hash([
+			"br1",
+			pours.map(ratingSlice),
+			bottles.map(shelfSlice),
+			input.today
+		]),
+		"blind-discovery": hash([
+			"bd1",
+			blindSlice(input.blindTastings),
+			pours.map(ratingSlice),
+			input.today
+		]),
+		"journey-milestone": hash([
+			"jm2",
+			pours.map(flavorSlice),
+			bottles.map((b) => [b.id, b.name]),
+			blindSlice(input.blindTastings),
+			input.today
+		])
+	};
+}
+function candidateFingerprint(candidate) {
+	const { priority: _priority, ...content } = candidate;
+	return hash(content);
+}
+function candidatesFingerprint(candidates) {
+	return hash(candidates.map(candidateFingerprint));
 }
 //#endregion
 //#region src/features/axeInsights/engine/affinity.ts
@@ -1254,73 +1347,164 @@ function listPhrase(items) {
 	if (items.length === 2) return `${items[0]} and ${items[1]}`;
 	return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
+const pourWord = (n) => n === 1 ? "pour" : "pours";
 function flavorDiscoveryCandidates(input) {
-	const { pours } = input;
-	const tags = getTopRatedFlavorTags(pours, MAX_TAGS).filter((t) => t.bottleCount >= 2);
-	if (tags.length === 0) return [];
-	const highRated = pours.filter((p) => p.rating >= 8 && pourFlavorLabels(p).size > 0);
-	const total = uniq(highRated.map((p) => p.bottleId)).length;
-	const confidence = confidenceForSample(total);
-	const tagNames = tags.map((t) => t.tag);
-	const lead = tags[0];
-	const supporting = highRated.filter((p) => {
+	const stats = getFlavorStats(input.pours);
+	const preferred = preferredFlavors(stats, MAX_TAGS);
+	if (preferred.length > 0) return [preferenceCandidate(input, stats, preferred)];
+	if (stats.highPours < 3) return [];
+	const common = stats.flavors.filter((f) => f.highBottles >= 2).slice(0, MAX_TAGS);
+	return common.length > 0 ? [commonCandidate(input, stats, common)] : [];
+}
+function shared(input, stats, tags) {
+	const supporting = input.pours.filter((p) => {
+		if (p.rating < stats.threshold) return false;
 		const labels = pourFlavorLabels(p);
-		return tagNames.some((t) => labels.has(t));
+		return tags.some((t) => labels.has(t));
 	});
-	const headline = confidence === "established" ? `${listPhrase(tagNames)} keep turning up in your favorites.` : confidence === "tentative" ? `${listPhrase(tagNames)} may be part of what you love.` : `${listPhrase(tagNames)} showed up in your top-rated pours.`;
-	return [{
-		id: `flavor-discovery:top-rated-flavors:${tagNames.join("|").toLowerCase()}`,
-		category: "flavor-discovery",
+	return {
+		thresholdFact: {
+			key: "ratingThreshold",
+			label: "High-rated threshold",
+			value: stats.threshold,
+			unit: "points"
+		},
+		base: {
+			category: "flavor-discovery",
+			evidence: {
+				pourIds: supporting.map((p) => p.id),
+				bottleIds: uniq(supporting.map((p) => p.bottleId)),
+				roomIds: []
+			},
+			subjectBottleIds: [],
+			actions: [{
+				id: "open-palate",
+				label: "Explore Your Palate"
+			}]
+		},
+		from: supporting[0]?.date,
+		to: supporting[supporting.length - 1]?.date
+	};
+}
+function preferenceCandidate(input, stats, flavors) {
+	const names = flavors.map((f) => f.tag);
+	const { base, thresholdFact, from, to } = shared(input, stats, names);
+	const confidence = confidenceForSample(Math.min(stats.highPours, stats.lowPours));
+	const cut = stats.threshold.toFixed(1);
+	const line = (f) => `${f.tag} is in ${f.highPours} of your ${stats.highPours} pours rated ${cut} or higher, and ${f.lowPours} of the ${stats.lowPours} rated lower.`;
+	return {
+		...base,
+		id: `flavor-discovery:flavor-preference:${names.join("|").toLowerCase()}`,
+		kind: "flavor-preference",
+		facts: [
+			thresholdFact,
+			{
+				key: "highPours",
+				label: `Pours rated ${cut}+ with flavor notes`,
+				value: stats.highPours,
+				unit: "pours"
+			},
+			{
+				key: "lowPours",
+				label: `Pours rated below ${cut} with flavor notes`,
+				value: stats.lowPours,
+				unit: "pours"
+			},
+			...flavors.flatMap((f, i) => [
+				{
+					key: `flavor${i + 1}`,
+					label: `Flavor ${i + 1}`,
+					value: f.tag
+				},
+				{
+					key: `flavor${i + 1}HighPours`,
+					label: `${f.tag}, pours rated ${cut}+`,
+					value: f.highPours,
+					unit: "pours"
+				},
+				{
+					key: `flavor${i + 1}LowPours`,
+					label: `${f.tag}, pours rated below ${cut}`,
+					value: f.lowPours,
+					unit: "pours"
+				}
+			])
+		],
+		sampleSize: stats.highPours + stats.lowPours,
+		confidence,
+		window: {
+			from,
+			to,
+			label: `your pours rated ${cut} or higher, compared with the rest`
+		},
+		copy: {
+			headline: confidence === "established" ? `${listPhrase(names)} ${names.length === 1 ? "stands" : "stand"} out in the pours you rate highest.` : `${listPhrase(names)} may be part of what you love.`,
+			body: line(flavors[0]),
+			expanded: flavors.length > 1 ? flavors.slice(1).map(line).join(" ") : void 0
+		},
+		priority: CATEGORY_WEIGHT["flavor-discovery"] + CONFIDENCE_WEIGHT[confidence]
+	};
+}
+function commonCandidate(input, stats, flavors) {
+	const names = flavors.map((f) => f.tag);
+	const { base, thresholdFact, from, to } = shared(input, stats, names);
+	const cut = stats.threshold.toFixed(1);
+	const counts = flavors.map((f, i) => `${f.tag} ${i === 0 ? "is in" : "in"} ${f.highBottles}`);
+	return {
+		...base,
+		id: `flavor-discovery:top-rated-flavors:${names.join("|").toLowerCase()}`,
 		kind: "top-rated-flavors",
 		facts: [
 			{
 				key: "topBottles",
-				label: `Bottles you've rated ${8 .toFixed(1)}+ with flavor notes`,
-				value: total,
+				label: `Bottles you've rated ${cut}+ with flavor notes`,
+				value: stats.highBottles,
 				unit: "bottles"
 			},
-			{
-				key: "ratingThreshold",
-				label: "High-rated threshold",
-				value: 8,
-				unit: "points"
-			},
-			...tags.map((t, i) => ({
+			thresholdFact,
+			...flavors.flatMap((f, i) => [{
 				key: `flavor${i + 1}`,
 				label: `Flavor ${i + 1}`,
-				value: t.tag
-			})),
-			...tags.map((t, i) => ({
+				value: f.tag
+			}, {
 				key: `flavor${i + 1}Bottles`,
-				label: `High-rated bottles with ${t.tag}`,
-				value: t.bottleCount,
+				label: `Bottles rated ${cut}+ with ${f.tag}`,
+				value: f.highBottles,
 				unit: "bottles"
-			}))
+			}]),
+			{
+				key: "highPours",
+				label: `Pours rated ${cut}+ with flavor notes`,
+				value: stats.highPours,
+				unit: "pours"
+			},
+			{
+				key: "lowPours",
+				label: `Pours rated below ${cut} with flavor notes`,
+				value: stats.lowPours,
+				unit: "pours"
+			},
+			{
+				key: "comparisonMinimum",
+				label: "Pours needed on each side to compare",
+				value: 5,
+				unit: "pours"
+			}
 		],
-		sampleSize: total,
-		confidence,
+		sampleSize: stats.highBottles,
+		confidence: "descriptive",
 		window: {
-			from: supporting[0]?.date,
-			to: supporting[supporting.length - 1]?.date,
-			label: `your pours rated ${8 .toFixed(1)} or higher`
+			from,
+			to,
+			label: `your pours rated ${cut} or higher`
 		},
-		evidence: {
-			pourIds: supporting.map((p) => p.id),
-			bottleIds: uniq(supporting.map((p) => p.bottleId)),
-			roomIds: []
-		},
-		subjectBottleIds: [],
-		actions: [{
-			id: "open-palate",
-			label: "Explore Your Palate"
-		}],
 		copy: {
-			headline,
-			body: `${lead.tag} appears in ${lead.bottleCount} of the ${total} bottles you've rated ${8 .toFixed(1)} or higher.`,
-			expanded: tags.length > 1 ? tags.slice(1).map((t) => `${t.tag}: ${t.bottleCount} of ${total}.`).join(" ") : void 0
+			headline: `${listPhrase(names)} ${names.length === 1 ? "comes" : "come"} up most in the bottles you rate highest.`,
+			body: `Of the ${stats.highBottles} bottles you've rated ${cut} or higher with flavor notes, ${listPhrase(counts)}.`,
+			expanded: stats.enoughToCompare ? `Your pours rated below ${cut} don't show a clear difference, so this is what you taste often, not a proven preference.` : `Telling a preference from a habit takes at least 5 pours with flavor notes on each side of ${cut}. You have ${stats.highPours} ${pourWord(stats.highPours)} at ${cut} or higher and ${stats.lowPours} below.`
 		},
-		priority: CATEGORY_WEIGHT["flavor-discovery"] + CONFIDENCE_WEIGHT[confidence]
-	}];
+		priority: CATEGORY_WEIGHT["flavor-discovery"] + CONFIDENCE_WEIGHT.descriptive
+	};
 }
 //#endregion
 //#region src/features/axeInsights/engine/categories/collection.ts
@@ -1960,7 +2144,7 @@ function reconcileInsights(previous, input, options) {
 }
 //#endregion
 //#region src/features/axeInsights/engine/explanation.ts
-const EXPLANATION_VERSION = 1;
+const EXPLANATION_VERSION = 2;
 const EXPLANATION_LIMITS = {
 	headline: 100,
 	body: 320,
@@ -1996,9 +2180,11 @@ function deterministicExplanation(candidate) {
 }
 const PREFERENCE_KINDS = /* @__PURE__ */ new Set([
 	"style-preference",
-	"top-rated-flavors",
+	"flavor-preference",
 	"blind-vs-sighted"
 ]);
+const COUNTED_KINDS = /* @__PURE__ */ new Set(["flavor-preference", "top-rated-flavors"]);
+const QUANTITY_WORD = /\b(?:all|every|each|both|most|mostly|none|only|nearly|almost|majority|always|entire|whole)\b/i;
 function allowsPreference(candidate) {
 	if (PREFERENCE_KINDS.has(candidate.kind)) return true;
 	return candidate.kind === "proof-shift" && candidate.facts.some((f) => f.key === "bestProofRange");
@@ -2077,8 +2263,9 @@ function validateExplanation(raw, candidate, ctx) {
 	};
 	const r = raw;
 	const headline = typeof r.headline === "string" ? r.headline.trim() : "";
-	const body = typeof r.body === "string" ? r.body.trim() : "";
-	const expanded = typeof r.expanded === "string" && r.expanded.trim() ? r.expanded.trim() : void 0;
+	const counted = COUNTED_KINDS.has(candidate.kind);
+	const body = counted ? candidate.copy.body : typeof r.body === "string" ? r.body.trim() : "";
+	const expanded = counted ? candidate.copy.expanded : typeof r.expanded === "string" && r.expanded.trim() ? r.expanded.trim() : void 0;
 	const factKeys = Array.isArray(r.factKeys) ? r.factKeys : null;
 	const actionId = r.actionId === void 0 || r.actionId === null || r.actionId === "" ? void 0 : r.actionId;
 	if (!headline || !body || !factKeys || factKeys.length === 0 || !factKeys.every((k) => typeof k === "string")) return {
@@ -2090,13 +2277,18 @@ function validateExplanation(raw, candidate, ctx) {
 	const knownKeys = new Set(candidate.facts.map((f) => f.key));
 	if (!factKeys.every((k) => knownKeys.has(k))) reasons.add("unknown-fact-key");
 	if (actionId !== void 0 && !candidate.actions.some((a) => a.id === actionId)) reasons.add("disallowed-action");
-	const text = [
+	const text = counted ? headline : [
 		headline,
 		body,
 		expanded ?? ""
 	].join("\n");
 	const lower = text.toLowerCase();
-	const numbers = allowedNumbers(candidate);
+	if (counted) {
+		if (QUANTITY_WORD.test(text)) reasons.add("unsupported-quantity");
+		const known = stringFacts(candidate);
+		if ([...matchDescriptorsInText(text)].some((label) => !known.includes(label.toLowerCase()))) reasons.add("unsupported-flavor");
+	}
+	const numbers = counted ? /* @__PURE__ */ new Set() : allowedNumbers(candidate);
 	for (const n of text.match(NUMBER) ?? []) if (!numbers.has(n) && !numbers.has(String(Number(n)))) reasons.add("unsupported-number");
 	for (const word of lower.match(/\b[a-z]+\b/g) ?? []) {
 		if (!(word in NUMBER_WORDS)) continue;
@@ -2145,11 +2337,13 @@ exports.confidenceForTrend = confidenceForTrend;
 exports.daysBetween = daysBetween;
 exports.deterministicExplanation = deterministicExplanation;
 exports.formatCalendarDate = formatCalendarDate;
+exports.getFlavorStats = getFlavorStats;
 exports.hash = hash;
 exports.inputFingerprints = inputFingerprints;
 exports.isCalendarDate = isCalendarDate;
 exports.normalizeInput = normalizeInput;
 exports.parseExplanationJson = parseExplanationJson;
+exports.preferredFlavors = preferredFlavors;
 exports.rank = rank;
 exports.reconcileInsights = reconcileInsights;
 exports.validateExplanation = validateExplanation;

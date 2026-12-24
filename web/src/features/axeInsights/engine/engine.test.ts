@@ -213,8 +213,38 @@ describe('Flavor Discovery', () => {
     // Cherry appears on 1 high-rated bottle only, so it isn't a pattern.
     expect(c.facts.some((f) => f.value === 'Cherry')).toBe(false)
     expect(c.evidence.pourIds).not.toContain(pours[pours.length - 1]!.id)
-    expect(c.copy.body).toBe('Vanilla appears in 3 of the 3 bottles you’ve rated 8.0 or higher.'.replace('’', "'"))
+    expect(c.copy.body).toBe("Of the 3 bottles you've rated 8.0 or higher with flavor notes, Vanilla is in 3.")
     expectCopyBackedByFacts(c)
+  })
+
+  const many = (n: number, prefix: string, rating: number, tags: (i: number) => string[]) =>
+    Array.from({ length: n }, (_, i) => pour(`${prefix}${i}`, '2026-03-01', rating, { palateFlavors: tags(i) }))
+  const sixteen = many(16, 'h', 8.5, (i) => (i < 14 ? ['Vanilla', 'Brown Sugar', 'Caramel'] : ['Vanilla']))
+
+  it('gives each flavor its own count (16, 14, 14), never one count for the group', () => {
+    const c = run({ pours: sixteen })['flavor-discovery'][0]!
+    expect(c.kind).toBe('top-rated-flavors')
+    expect(c.copy.body).toBe("Of the 16 bottles you've rated 8.0 or higher with flavor notes, Vanilla is in 16, Brown Sugar in 14, and Caramel in 14.")
+    expect(c.copy.expanded).toContain('You have 16 pours at 8.0 or higher and 0 below.')
+    expectCopyBackedByFacts(c)
+  })
+
+  it('calls a flavor a preference only when lower-rated pours have clearly less of it', () => {
+    // Vanilla is everywhere; Cherry leads in the pours rated 8.0+.
+    const high = many(10, 'h', 8.5, (i) => (i < 8 ? ['Vanilla', 'Cherry'] : ['Vanilla']))
+    const low = many(10, 'l', 6, (i) => (i < 2 ? ['Vanilla', 'Cherry'] : ['Vanilla']))
+    const c = run({ pours: [...high, ...low] })['flavor-discovery'][0]!
+    expect(c.kind).toBe('flavor-preference')
+    expect(c.copy.headline).toBe('Cherry stands out in the pours you rate highest.')
+    expect(c.copy.body).toBe('Cherry is in 8 of your 10 pours rated 8.0 or higher, and 2 of the 10 rated lower.')
+    expect(JSON.stringify(c)).not.toContain('Vanilla')
+    expectCopyBackedByFacts(c)
+  })
+
+  it('says there is no clear difference when both groups look alike', () => {
+    const c = run({ pours: [...sixteen, ...many(16, 'l', 6, () => ['Vanilla', 'Brown Sugar', 'Caramel'])] })['flavor-discovery'][0]!
+    expect(c.kind).toBe('top-rated-flavors')
+    expect(c.copy.expanded).toContain('not a proven preference')
   })
 
   it('stays silent without enough high-rated variety, and ignores bottle catalog notes', () => {

@@ -34,7 +34,7 @@ function toPalateProfileSummary(profile: PalateProfile): PalateProfileSummary {
     topCategoryAverageRating: top?.averageRating,
     proofBucket: profile.proofAffinity?.bucketLabel,
     proofAverageRating: profile.proofAffinity?.averageRating,
-    topFlavors: profile.topRatedFlavors.map((f) => f.tag),
+    topFlavors: profile.preferredFlavors.map((f) => f.tag),
     mostRepeatedBottleName: profile.loyalty?.mostRepeated?.bottle.name,
     mostRepeatedPourCount: profile.loyalty?.mostRepeated?.pourCount,
   }
@@ -54,7 +54,7 @@ export function hashPalateProfile(profile: PalateProfile): string {
 
 function mockInterpretationFor(profile: PalateProfile): string {
   const topCategory = profile.categoryScores[0]?.category
-  const topFlavor = profile.topRatedFlavors[0]?.tag
+  const topFlavor = profile.preferredFlavors[0]?.tag
   if (topCategory && topFlavor) {
     return `You've been leaning into ${topCategory}, especially pours with real ${topFlavor.toLowerCase()} character.`
   }

@@ -1,9 +1,10 @@
 import { EmptyState } from '../../components/ui/EmptyState'
 import type { ProfileMilestone } from './milestones'
+import { parseDisplayDate } from '../../data/localDate'
 import styles from './MilestonesRow.module.css'
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
+  const d = parseDisplayDate(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }

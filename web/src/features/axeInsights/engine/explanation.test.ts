@@ -148,3 +148,31 @@ describe('explanation payload and fallback', () => {
     expect(deterministicExplanation(style)).toMatchObject({ headline: style.copy.headline, body: style.copy.body, actionId: 'open-palate' })
   })
 })
+
+describe('insights with a count per flavor', () => {
+  const tagged = (i: number): Pour => {
+    const p = pour(`f${i}`, `fb${i}`, '2026-02-01', 8.5)
+    p.fip.palateFlavors = i < 14 ? ['Vanilla', 'Brown Sugar', 'Caramel'] : ['Vanilla']
+    return p
+  }
+  const counts = computeCategoryCandidates({ bottles: [], pours: Array.from({ length: 16 }, (_, i) => tagged(i)), today: '2026-10-12' }, ['flavor-discovery'])[
+    'flavor-discovery'
+  ][0]!
+  const wrongBody = 'Vanilla, brown sugar, and caramel show up in all 16 bottles you rated 8.0 or higher.'
+  const reply = { headline: 'Sweet notes run through your best pours.', body: wrongBody, expanded: wrongBody, factKeys: ['topBottles'] }
+
+  it("always shows the engine's own counts, whatever AXE wrote", () => {
+    const r = check(reply, counts)
+    expect(r.ok && r.explanation).toMatchObject({ headline: reply.headline, body: counts.copy.body, expanded: counts.copy.expanded })
+    expect(counts.copy.body).toContain('Brown Sugar in 14')
+  })
+
+  it('rejects headlines with a quantity, a new flavor, or a preference the ratings do not show', () => {
+    const headline = (h: string) => check({ ...reply, headline: h }, counts)
+    expect(headline('Vanilla and caramel are in all your best bottles.')).toEqual({ ok: false, reasons: ['unsupported-quantity'] })
+    expect(headline('Caramel, in 16 of your best bottles.')).toEqual({ ok: false, reasons: ['unsupported-number'] })
+    expect(headline('Caramel, in sixteen or twelve of them.').ok).toBe(false)
+    expect(headline('Cherry keeps turning up.')).toEqual({ ok: false, reasons: ['unsupported-flavor'] })
+    expect(headline('Vanilla and caramel are your favorites.')).toEqual({ ok: false, reasons: ['unsupported-preference'] })
+  })
+})

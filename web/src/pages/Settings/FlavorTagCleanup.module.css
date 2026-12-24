@@ -1,0 +1,55 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fip-space-3);
+  padding: 0 var(--fip-space-4) var(--fip-space-4);
+  font-size: var(--fip-text-sm);
+  line-height: var(--fip-leading-copy);
+}
+
+.text {
+  color: var(--fip-cream-soft);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fip-space-3);
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  padding-top: var(--fip-space-3);
+  border-top: 1px solid var(--fip-border-subtle);
+}
+
+.bottle {
+  color: var(--fip-cream);
+}
+
+.change {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 var(--fip-space-3);
+  margin: var(--fip-space-2) 0 0;
+}
+
+.change dt {
+  color: var(--fip-cream-soft);
+}
+
+.change dd {
+  margin: 0;
+  color: var(--fip-cream);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fip-space-3);
+}

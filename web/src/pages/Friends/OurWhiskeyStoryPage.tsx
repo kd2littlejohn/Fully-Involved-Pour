@@ -6,10 +6,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { useUserData } from '../../hooks/useUserData'
 import { useFriendProfile } from '../../features/friends/useFriendProfile'
 import { useOurWhiskeyStory } from '../../features/friends/useOurWhiskeyStory'
+import { parseDisplayDate } from '../../data/localDate'
 import styles from './OurWhiskeyStoryPage.module.css'
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
+  const d = parseDisplayDate(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }

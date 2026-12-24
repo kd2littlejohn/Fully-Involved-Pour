@@ -38,6 +38,18 @@ export interface NormalizedInput {
   today: string
 }
 
+// The pours every count works from: each id once, with a real date and a
+// rating on FIP's scale.
+export function validPours(input: Pour[]): Pour[] {
+  const seen = new Set<string>()
+  return input.filter((pour) => {
+    if (!pour || typeof pour.id !== 'string' || seen.has(pour.id)) return false
+    if (typeof pour.bottleId !== 'string' || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) return false
+    seen.add(pour.id)
+    return true
+  })
+}
+
 // Cleans the raw input once so every category works from the same rules:
 // a pour id counts once even if the record appears twice, ratings outside
 // FIP's 0–10 scale are dropped, and bottles keep their saved status.
@@ -50,15 +62,7 @@ export function normalizeInput(input: InsightInput): NormalizedInput {
     bottles.push(bottle)
   }
 
-  const seen = new Set<string>()
-  const pours: Pour[] = []
-  for (const pour of input.pours ?? []) {
-    if (!pour || typeof pour.id !== 'string' || seen.has(pour.id)) continue
-    if (typeof pour.bottleId !== 'string' || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) continue
-    seen.add(pour.id)
-    pours.push(pour)
-  }
-  pours.sort((a, b) => a.date.localeCompare(b.date))
+  const pours = validPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date))
 
   const today = isCalendarDate(input.today) ? input.today : new Date().toISOString().slice(0, 10)
   return { bottles, bottleById, pours, today }

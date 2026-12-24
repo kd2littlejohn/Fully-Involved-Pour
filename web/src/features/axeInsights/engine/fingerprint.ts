@@ -44,17 +44,19 @@ const styleSlice = (b: Bottle) => [b.id, b.type, b.proof]
 const shelfSlice = (b: Bottle) => [b.id, b.name, b.status, b.quantity, b.type, b.proof]
 const blindSlice = (blinds: BlindTastingResult[] | undefined) => blinds ?? []
 
+// Bump a prefix when how a category counts changes, so insights cached under
+// the old rules are recalculated.
 export function inputFingerprints(input: InsightInput): Record<InsightCategory, string> {
   const pours = input.pours ?? []
   const bottles = input.bottles ?? []
   return {
     'palate-evolution': hash(['pe1', pours.map(componentSlice), bottles.map(styleSlice)]),
-    'flavor-discovery': hash(['fd1', pours.map(flavorSlice)]),
+    'flavor-discovery': hash(['fd2', pours.map(flavorSlice)]),
     'collection-discovery': hash(['cd1', pours.map(ratingSlice), bottles.map(shelfSlice)]),
     // Time matters here: "a while since" and freshness windows move daily.
     'bottle-rediscovery': hash(['br1', pours.map(ratingSlice), bottles.map(shelfSlice), input.today]),
     'blind-discovery': hash(['bd1', blindSlice(input.blindTastings), pours.map(ratingSlice), input.today]),
-    'journey-milestone': hash(['jm1', pours.map(flavorSlice), bottles.map((b) => [b.id, b.name]), blindSlice(input.blindTastings), input.today]),
+    'journey-milestone': hash(['jm2', pours.map(flavorSlice), bottles.map((b) => [b.id, b.name]), blindSlice(input.blindTastings), input.today]),
   }
 }
 

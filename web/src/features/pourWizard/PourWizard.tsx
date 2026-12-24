@@ -19,6 +19,7 @@ import { PalateStep } from './steps/PalateStep'
 import { FinishStep } from './steps/FinishStep'
 import { ComplexityStep } from './steps/ComplexityStep'
 import { SummaryStep } from './steps/SummaryStep'
+import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 import { AxeInlineSuggestion } from '../sommelier/AxeInlineSuggestion'
 import styles from './PourWizard.module.css'
 
@@ -111,12 +112,12 @@ export function PourWizard({ bottleId, bottleName, existingPour, onClose, onSave
         complexity: draft.complexity,
         value,
         total,
-        noseAromas: draft.noseAromas,
-        palateFlavors: draft.palateFlavors,
+        noseAromas: normalizeTags(draft.noseAromas),
+        palateFlavors: normalizeTags(draft.palateFlavors),
         noseNotes: draft.noseNotes,
         palateNotes: draft.palateNotes,
         finishNotes: draft.finishNotes,
-        finishTags: draft.finishTags,
+        finishTags: normalizeTags(draft.finishTags),
         complexityNotes: draft.complexityNotes,
       },
     }

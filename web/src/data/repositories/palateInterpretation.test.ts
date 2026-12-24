@@ -32,7 +32,7 @@ function profile(overrides: Partial<PalateProfile> = {}): PalateProfile {
     maturity: 'taking-shape',
     categoryScores: [{ category: 'Bourbon', mode: 'frequency-only', pourCount: 5 }],
     proofAffinity: undefined,
-    topRatedFlavors: [],
+    preferredFlavors: [],
     loyalty: undefined,
     finishPreference: undefined,
     mouthfeelPreference: undefined,
