@@ -1,4 +1,5 @@
 import type { Bottle, Pour } from '../../data/types'
+import { ownNotes } from '../flavorTaxonomy/ownNotes'
 import {
   getProofAffinity,
   getLoyaltySignal,
@@ -26,8 +27,7 @@ export function isQualifyingPour(pour: Pour): boolean {
   const fip = pour.fip
   if (!fip) return false
   if ((fip.noseAromas?.length ?? 0) > 0 || (fip.palateFlavors?.length ?? 0) > 0) return true
-  const notes = [fip.noseNotes, fip.palateNotes, fip.finishNotes, fip.complexityNotes]
-  return notes.some((note) => (note?.trim().length ?? 0) >= MIN_QUALIFYING_NOTE_LENGTH)
+  return ownNotes(fip).some((note) => (note?.trim().length ?? 0) >= MIN_QUALIFYING_NOTE_LENGTH)
 }
 
 // ---------------------------------------------------------------------------

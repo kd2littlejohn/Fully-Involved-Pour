@@ -1,6 +1,7 @@
 import type { Bottle, Pour } from '../../data/types'
 import { FLAVOR_FAMILIES, findDescriptor, findFinishDescriptor, type FamilyId } from '../flavorTaxonomy/taxonomy'
 import { matchDescriptorsInText } from '../flavorTaxonomy/matching'
+import { ownNotes } from '../flavorTaxonomy/ownNotes'
 import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 
 // Groups every aroma/flavor tag the app already collects (nose aromas,
@@ -103,12 +104,7 @@ function accumulate(bottles: Bottle[], pours: Pour[]): FlavorAccumulator {
     // Legacy guided-tasting pours carry no `fip` breakdown — nothing to add.
     const fip = pour.fip
     if (!fip) continue
-    addRecord(acc, [...(fip.noseAromas ?? []), ...(fip.palateFlavors ?? []), ...(fip.finishTags ?? [])], [
-      fip.noseNotes,
-      fip.palateNotes,
-      fip.finishNotes,
-      fip.complexityNotes,
-    ])
+    addRecord(acc, [...(fip.noseAromas ?? []), ...(fip.palateFlavors ?? []), ...(fip.finishTags ?? [])], ownNotes(fip))
   }
   return acc
 }
@@ -143,7 +139,7 @@ export function pourFlavorLabels(pour: Pour): Set<string> {
   const fip = pour.fip
   if (!fip) return new Set()
   const labels = new Set(normalizeTags([...(fip.noseAromas ?? []), ...(fip.palateFlavors ?? []), ...(fip.finishTags ?? [])]))
-  for (const text of [fip.noseNotes, fip.palateNotes, fip.finishNotes, fip.complexityNotes]) {
+  for (const text of ownNotes(fip)) {
     for (const label of matchDescriptorsInText(text)) labels.add(label)
   }
   const result = new Set<string>()
