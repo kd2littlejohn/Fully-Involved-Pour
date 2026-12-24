@@ -1,3 +1,12 @@
+## Unreleased - Simpler flavor picking
+
+Changed
+- **Nose and Palate show your 8 usual flavors first**, counted from your past pours. New users see common bourbon flavors. Search finds any other, and **Browse all** still has every family.
+- The note box on those steps is closed until you tap **Add a note**, unless there's already a note.
+- **The progress bar fills in as you do.** Each tasting step fills half for the score and half for the details, so a skipped step stays visibly empty.
+
+Release notes: website only. No saved data, Firestore rules or backend changes.
+
 ## Unreleased - AI Tasting Note suggests flavors
 
 Changed

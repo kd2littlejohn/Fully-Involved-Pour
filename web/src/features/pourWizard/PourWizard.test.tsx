@@ -98,7 +98,6 @@ describe('PourWizard + AXE', () => {
     await goNext()
 
     fireEvent.change(screen.getByLabelText('Nose'), { target: { value: '2' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     await userEvent.click(screen.getByRole('button', { name: 'Vanilla' }))
 
     await userEvent.click(screen.getByRole('button', { name: /Need help with your tasting notes/ }))
@@ -132,17 +131,13 @@ describe('PourWizard', () => {
     expect(screen.getByText('Add a Pour Story — Eagle Rare')).toBeInTheDocument()
     await goNext()
 
-    // Nose — descriptors are grouped by flavor family and collapsed by
-    // default, so the Sweet family panel has to be opened before Vanilla
-    // is reachable.
+    // Nose — Vanilla is one of the common flavors, one tap away.
     fireEvent.change(screen.getByLabelText('Nose'), { target: { value: '2' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     await userEvent.click(screen.getByRole('button', { name: 'Vanilla' }))
     await goNext()
 
-    // Palate — same grouping, Oak lives under the Oak/Wood family.
+    // Palate
     fireEvent.change(screen.getByLabelText('Palate'), { target: { value: '3' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Oak/Wood' }))
     await userEvent.click(screen.getByRole('button', { name: 'Oak' }))
     await goNext()
 

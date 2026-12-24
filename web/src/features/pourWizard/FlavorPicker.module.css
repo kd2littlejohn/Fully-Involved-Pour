@@ -1,0 +1,64 @@
+.wrap {
+  margin-bottom: var(--fip-space-2);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--fip-space-2);
+}
+
+.title {
+  color: var(--fip-cream-soft);
+  font-size: var(--fip-text-sm);
+  font-weight: 600;
+}
+
+.count {
+  color: var(--fip-amber);
+  font-size: var(--fip-text-xs);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fip-space-2);
+  margin-bottom: var(--fip-space-4);
+}
+
+.chips button {
+  min-height: 44px;
+  font-size: var(--fip-text-sm);
+}
+
+.found {
+  margin: var(--fip-space-3) 0 0;
+}
+
+.none {
+  margin: var(--fip-space-3) 0 0;
+  color: var(--fip-muted);
+  font-size: var(--fip-text-sm);
+}
+
+.browse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fip-cream-soft);
+  font-size: var(--fip-text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browse span {
+  color: var(--fip-muted);
+  font-size: var(--fip-text-lg);
+}

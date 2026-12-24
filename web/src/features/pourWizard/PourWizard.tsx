@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
-import { ProgressStepper } from '../../components/ui/ProgressStepper'
 import { Button } from '../../components/ui/Button'
 import { useWizardDraft } from './useWizardDraft'
 import { useUserData, type NewPourInput } from '../../hooks/useUserData'
@@ -20,6 +19,8 @@ import { FinishStep } from './steps/FinishStep'
 import { ComplexityStep } from './steps/ComplexityStep'
 import { SummaryStep } from './steps/SummaryStep'
 import { untouchedAiNotes } from './draft'
+import { StepProgress } from './StepProgress'
+import { stepProgress } from './draftProgress'
 import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 import { AxeInlineSuggestion } from '../sommelier/AxeInlineSuggestion'
 import styles from './PourWizard.module.css'
@@ -179,9 +180,10 @@ export function PourWizard({ bottleId, bottleName, existingPour, onClose, onSave
   return (
     <>
     <Modal title={`${isEditing ? 'Edit' : 'Add a'} Pour Story — ${bottleName}`} onClose={onClose}>
-      <ProgressStepper labels={STEPS.map((s) => s.label)} activeIndex={stepIndex} />
+      <StepProgress progress={stepProgress(draft, isLastStep)} activeIndex={stepIndex} />
 
       <Step
+        pours={userDoc.pours}
         draft={draft}
         updateDraft={updateDraft}
         bottle={bottle}
