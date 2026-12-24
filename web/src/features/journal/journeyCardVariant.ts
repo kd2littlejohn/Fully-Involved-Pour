@@ -1,5 +1,6 @@
 import type { Bottle, Pour } from '../../data/types'
 import { fipTier } from '../fip/tiers'
+import { ratingOf } from '../fip/rating'
 
 export type JourneyCardVariant = 'standard' | 'featured'
 export type JourneyCardFeatureReason = 'manual' | 'bottle-kill' | 'hall-of-fame'
@@ -38,7 +39,8 @@ export function getJourneyCardVariant(pour: Pour, bottle: Bottle, poursForBottle
     if (mostRecent?.id === pour.id) return { variant: 'featured', reason: 'bottle-kill' }
   }
 
-  if (fipTier(pour.rating).label === 'Hall of Fame') return { variant: 'featured', reason: 'hall-of-fame' }
+  const rating = ratingOf(pour)
+  if (rating !== undefined && fipTier(rating).label === 'Hall of Fame') return { variant: 'featured', reason: 'hall-of-fame' }
 
   return { variant: 'standard' }
 }

@@ -89,6 +89,18 @@ describe("buildAxeContext", () => {
     expect(text.indexOf("2026-09-20 | rated 9/10")).toBeLessThan(text.indexOf("2026-09-01 | rated 8/10"));
   });
 
+  it("calls an unscored pour not rated, never 0", () => {
+    const zeros = { nose: 0, palate: 0, finish: 0, complexity: 0, value: 0, total: 0, noseAromas: ["Vanilla"], palateFlavors: [] };
+    const pours = [
+      { id: "u1", bottleId: "b1", date: "2026-12-01", rating: 0, fip: zeros },
+      { id: "u2", bottleId: "b1", date: "2026-12-02", fip: zeros },
+    ];
+    const text = buildAxeContext({ ...userDoc, pours }, sanitizeAxeContext({ screen: "bottle", bottleId: "b1" }));
+    expect(text).toContain("2026-12-01 | not rated | nose: Vanilla");
+    expect(text).toContain("2026-12-02 | not rated | nose: Vanilla");
+    expect(text).not.toMatch(/rated 0|FIP 0/);
+  });
+
   it("only ever reads the bottle from the caller's own document", () => {
     const text = buildAxeContext(userDoc, sanitizeAxeContext({ screen: "bottle", bottleId: "someone-elses-bottle" }));
     expect(text).toContain("SELECTED BOTTLE: not found in their collection.");

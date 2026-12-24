@@ -1,3 +1,12 @@
+## Unreleased - Not rated pours
+
+Changed
+- **A pour saved without a score is "Not rated", not 0.** It stays in your journal with its flavors and notes, but is left out of averages, scores and preferences. A Buy Again answer alone isn't a score.
+- Older pours saved with no score read as Not rated too. They aren't rewritten; add a score any time by editing the pour.
+- A bottle keeps its last real score when a later pour isn't rated.
+
+Release notes: website and backend (`askSommelier`, `syncAxeInsights`), released together. `rating` and `fip.total` are now optional on pours. No Firestore rules or index changes.
+
 ## Unreleased - Simpler flavor picking
 
 Changed

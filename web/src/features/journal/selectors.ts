@@ -1,5 +1,6 @@
 import type { Bottle, Pour } from '../../data/types'
 import type { TimelineEvent } from '../../components/domain/Timeline'
+import { formatRating, ratingOf } from '../fip/rating'
 
 export function getJournalTimeline(bottles: Bottle[], pours: Pour[]): TimelineEvent[] {
   const bottleNameById = new Map(bottles.map((b) => [b.id, b.name]))
@@ -9,7 +10,7 @@ export function getJournalTimeline(bottles: Bottle[], pours: Pour[]): TimelineEv
     .map((pour) => ({
       id: pour.id,
       date: pour.date,
-      label: `${bottleNameById.get(pour.bottleId) ?? 'Unknown bottle'} — ${pour.rating.toFixed(1)}`,
+      label: `${bottleNameById.get(pour.bottleId) ?? 'Unknown bottle'} — ${formatRating(ratingOf(pour))}`,
       detail: pour.occasion,
       pourId: pour.id,
       bottleId: pour.bottleId,

@@ -21,12 +21,12 @@ function isOnShelf(bottle: Bottle): boolean {
 }
 
 export function collectionDiscoveryCandidates(input: NormalizedInput): InsightCandidate[] {
-  const { bottles, pours, bottleById } = input
+  const { bottles, pours, allPours, bottleById } = input
   const style = supportedStyleAffinity(input)
   const proofAffinity = supportedProofAffinity(input)
   if (!style && !proofAffinity) return []
 
-  const poured = new Set(pours.map((p) => p.bottleId))
+  const poured = new Set(allPours.map((p) => p.bottleId))
   const matches = bottles
     .filter((b) => b.status === 'sealed' && isOnShelf(b) && !poured.has(b.id))
     .map((b) => {
@@ -94,7 +94,7 @@ export function collectionDiscoveryCandidates(input: NormalizedInput): InsightCa
 }
 
 export function bottleRediscoveryCandidates(input: NormalizedInput): InsightCandidate[] {
-  const { bottles, pours, today } = input
+  const { bottles, pours, allPours, today } = input
   const out: InsightCandidate[] = []
   for (const bottle of bottles) {
     if (bottle.status !== 'open' || !isOnShelf(bottle)) continue
@@ -102,7 +102,9 @@ export function bottleRediscoveryCandidates(input: NormalizedInput): InsightCand
     if (own.length === 0) continue
     const avg = round1(average(own.map((p) => p.rating)))
     const last = own[own.length - 1]!
-    const daysSince = daysBetween(last.date, today)
+    // An unrated pour still means it was poured recently.
+    const lastPouredOn = allPours.filter((p) => p.bottleId === bottle.id).at(-1)!.date
+    const daysSince = daysBetween(lastPouredOn, today)
     if (avg < REDISCOVERY_MIN_RATING || daysSince < REDISCOVERY_MIN_DAYS) continue
     out.push({
       id: `bottle-rediscovery:revisit:${bottle.id}`,
@@ -112,8 +114,8 @@ export function bottleRediscoveryCandidates(input: NormalizedInput): InsightCand
         { key: 'bottleName', label: 'Bottle', value: bottle.name },
         { key: 'averageRating', label: 'Your average rating', value: avg, unit: 'points' },
         { key: 'lastRating', label: 'Your last rating', value: last.rating, unit: 'points' },
-        { key: 'pourCount', label: 'Pours logged', value: own.length, unit: 'pours' },
-        { key: 'lastPouredOn', label: 'Last poured', value: last.date },
+        { key: 'pourCount', label: 'Pours rated', value: own.length, unit: 'pours' },
+        { key: 'lastPouredOn', label: 'Last poured', value: lastPouredOn },
       ],
       sampleSize: own.length,
       confidence: 'descriptive',
@@ -126,7 +128,7 @@ export function bottleRediscoveryCandidates(input: NormalizedInput): InsightCand
         body:
           own.length === 1
             ? `You rated it ${last.rating.toFixed(1)} when you poured it on ${formatCalendarDate(last.date)}.`
-            : `You’ve rated it ${avg.toFixed(1)} on average across ${own.length} pours. The last was on ${formatCalendarDate(last.date)}.`,
+            : `You’ve rated it ${avg.toFixed(1)} on average across ${own.length} pours. The last was on ${formatCalendarDate(lastPouredOn)}.`,
         expanded: 'Palates move. A bottle you loved a while back can taste different now, and that’s worth knowing.',
       },
       // Better-loved bottles first; a longer gap adds a little.

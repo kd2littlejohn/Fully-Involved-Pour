@@ -1,6 +1,7 @@
 import type { Bottle, Pour } from '../../../data/types'
 import { EVIDENCE } from './config'
 import type { InsightConfidence, InsightInput } from './types'
+import { isRated, type RatedPour } from '../../fip/rating'
 
 // Pour dates are calendar days (YYYY-MM-DD) chosen by the user: the day
 // the tasting happened, which may be backdated or edited later. That date,
@@ -24,30 +25,35 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.UTC(ty!, tm! - 1, td!) - Date.UTC(fy!, fm! - 1, fd!)) / 86_400_000)
 }
 
-function isValidRating(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10
-}
-
 export interface NormalizedInput {
   bottles: Bottle[]
   bottleById: Map<string, Bottle>
   // Every valid pour once (deduplicated by id), oldest first by tasting
   // date, ties kept in saved order. Pours without a valid calendar date
   // are excluded: they can't be placed in any window.
-  pours: Pour[]
+  // Rated pours only: what every rating, average and preference uses.
+  pours: RatedPour[]
+  // Rated or not, for questions about what was poured and when.
+  allPours: Pour[]
   today: string
 }
 
-// The pours every count works from: each id once, with a real date and a
-// rating on FIP's scale.
-export function validPours(input: Pour[]): Pour[] {
+// Each id once, with a real date, rated or not. A rating outside FIP's scale
+// is bad data, so that pour is left out altogether.
+function realPours(input: Pour[]): Pour[] {
   const seen = new Set<string>()
   return input.filter((pour) => {
     if (!pour || typeof pour.id !== 'string' || seen.has(pour.id)) return false
-    if (typeof pour.bottleId !== 'string' || !isValidRating(pour.rating) || !isCalendarDate(pour.date)) return false
+    if (typeof pour.bottleId !== 'string' || !isCalendarDate(pour.date)) return false
+    if (pour.rating !== undefined && pour.rating !== null && !(pour.rating >= 0 && pour.rating <= 10)) return false
     seen.add(pour.id)
     return true
   })
+}
+
+// The pours every rating-based count works from.
+export function validPours(input: Pour[]): RatedPour[] {
+  return realPours(input).filter(isRated)
 }
 
 // Cleans the raw input once so every category works from the same rules:
@@ -62,10 +68,11 @@ export function normalizeInput(input: InsightInput): NormalizedInput {
     bottles.push(bottle)
   }
 
-  const pours = validPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date))
+  const allPours = realPours(input.pours ?? []).sort((a, b) => a.date.localeCompare(b.date))
+  const pours = allPours.filter(isRated)
 
   const today = isCalendarDate(input.today) ? input.today : new Date().toISOString().slice(0, 10)
-  return { bottles, bottleById, pours, today }
+  return { bottles, bottleById, pours, allPours, today }
 }
 
 // Confidence comes from sample size only, under the thresholds in config.

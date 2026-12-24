@@ -2,6 +2,7 @@ import { createSharedMoment } from '../../data/repositories/sharedMoments'
 import { createNotification } from '../../data/repositories/notifications'
 import type { Bottle, Pour } from '../../data/types'
 import { bottlePhotoUrl } from '../photoUpload/bottlePhotoUrl'
+import { ratingOf } from '../fip/rating'
 
 export interface ShareStoryOwner {
   uid: string
@@ -31,7 +32,7 @@ export async function shareStoryWithTaggedFriends(owner: ShareStoryOwner, pour: 
         bottleName: bottle?.name ?? 'A whiskey',
         distillery: bottle?.distillery,
         bottleImageUrl: (bottle ? bottlePhotoUrl(bottle) : undefined),
-        rating: pour.rating,
+        rating: ratingOf(pour),
         occasion: pour.occasion,
         memory: pour.memory,
         date: pour.date,

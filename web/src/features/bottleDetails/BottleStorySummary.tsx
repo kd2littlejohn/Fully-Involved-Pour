@@ -5,6 +5,7 @@ import { topFlavorTags } from '../flavorRadar/flavorCategories'
 import { buildRatingProgression, getFinishedDate, getPoursForBottle } from './selectors'
 import { parseLocalDate } from '../../data/localDate'
 import styles from './BottleStorySummary.module.css'
+import { formatRating, isRated } from '../fip/rating'
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10
@@ -22,14 +23,15 @@ export function BottleStorySummary({ bottle, pours }: { bottle: Bottle; pours: P
   const lastDate = chronological[chronological.length - 1]!.date
   const finished = getFinishedDate(bottle, pours)
   const progression = buildRatingProgression(bottlePours)
-  const averageAcrossAllPours = bottlePours.reduce((sum, p) => sum + p.rating, 0) / pourCount
+  const rated = chronological.filter(isRated)
+  const average = rated.length > 0 ? rated.reduce((sum, p) => sum + p.rating, 0) / rated.length : undefined
 
   // First-vs-latest headline delta — distinct from `progression` (the full
   // sequence): this is the quick "has my take on this bottle changed?"
-  // answer. Needs at least two real pours; never inferred from one.
-  const firstScore = chronological[0]!.rating
-  const latestScore = chronological[chronological.length - 1]!.rating
-  const scoreChange = pourCount >= 2 ? round1(latestScore - firstScore) : undefined
+  // answer. Needs at least two rated pours; never inferred from one.
+  const firstScore = rated[0]?.rating ?? 0
+  const latestScore = rated[rated.length - 1]?.rating ?? 0
+  const scoreChange = rated.length >= 2 ? round1(latestScore - firstScore) : undefined
 
   // Scoped to just this bottle (and only its own pours) — topFlavorTags also
   // pulls a bottle's static `flavors` field, so passing the whole collection
@@ -42,10 +44,10 @@ export function BottleStorySummary({ bottle, pours }: { bottle: Bottle; pours: P
 
       <div className={styles.statsRow}>
         <StatTile value={pourCount} label={pourCount === 1 ? 'Pour' : 'Pours'} />
-        <StatTile value={averageAcrossAllPours.toFixed(1)} label="Average" />
+        <StatTile value={formatRating(average)} label="Average" />
       </div>
 
-      {pourCount >= 2 && scoreChange != null ? (
+      {scoreChange != null ? (
         <div className={styles.statsRowTriple}>
           <StatTile value={firstScore.toFixed(1)} label="First Score" />
           <StatTile value={latestScore.toFixed(1)} label="Latest Score" />

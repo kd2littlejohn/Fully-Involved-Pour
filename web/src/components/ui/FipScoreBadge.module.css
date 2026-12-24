@@ -21,3 +21,7 @@
   text-transform: uppercase;
   opacity: 0.85;
 }
+
+.unrated {
+  color: var(--fip-muted);
+}

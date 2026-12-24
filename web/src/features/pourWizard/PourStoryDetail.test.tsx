@@ -185,3 +185,16 @@ describe('PourStoryDetail', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+describe('a pour without a score', () => {
+  it('says Not rated and shows no zeros, for new and older records', () => {
+    const zeros = { nose: 0, palate: 0, finish: 0, complexity: 0, value: 0, total: 0 }
+    for (const rating of [undefined, 0]) {
+      const { unmount } = render(<PourStoryDetail pour={{ ...pour, buyAgain: undefined, rating, fip: { ...pour.fip, ...zeros } }} bottle={bottle} onClose={() => {}} />)
+      expect(screen.getByText('Not rated')).toBeInTheDocument()
+      expect(screen.queryByText(/0\.0/)).not.toBeInTheDocument()
+      expect(screen.getByText('Vanilla')).toBeInTheDocument()
+      unmount()
+    }
+  })
+})

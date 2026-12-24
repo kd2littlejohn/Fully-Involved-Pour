@@ -5,6 +5,7 @@ export * from './types'
 export { EVIDENCE } from './config'
 export { normalizeInput, confidenceForSample, confidenceForTrend, daysBetween, isCalendarDate, formatCalendarDate } from './normalize'
 export { getFlavorStats, preferredFlavors, type FlavorStat, type FlavorStats } from '../../yourPalate/flavorStats'
+export { ratingOf } from '../../fip/rating'
 export { hash, inputFingerprints, candidateFingerprint, candidatesFingerprint } from './fingerprint'
 export {
   AXE_INSIGHTS_SCHEMA_VERSION,

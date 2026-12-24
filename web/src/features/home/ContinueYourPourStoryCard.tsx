@@ -7,6 +7,7 @@ import { FipScoreBadge } from '../../components/ui/FipScoreBadge'
 import { StartAPourButton } from '../startAPour/StartAPourButton'
 import styles from './ContinueYourPourStoryCard.module.css'
 import { bottlePhotoUrl } from '../photoUpload/bottlePhotoUrl'
+import { ratingOf } from '../fip/rating'
 
 interface ContinueYourPourStoryCardProps {
   bottle: Bottle
@@ -36,7 +37,7 @@ export function ContinueYourPourStoryCard({ bottle, pours }: ContinueYourPourSto
             <span className={styles.statText}>
               Last tasted {dateFormatter.format(parseLocalDate(latest.date))} · {bottlePours.length} {bottlePours.length === 1 ? 'pour' : 'pours'}
             </span>
-            <FipScoreBadge score={latest.rating} />
+            <FipScoreBadge score={ratingOf(latest)} />
           </div>
         ) : (
           <p className={styles.hint}>No pours logged yet. Start this bottle&rsquo;s story.</p>

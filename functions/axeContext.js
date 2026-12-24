@@ -44,7 +44,7 @@ const SCREEN_DESCRIPTIONS = {
 };
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const { getFlavorStats, preferredFlavors } = require("./generated/axeInsightsEngine");
+const { getFlavorStats, preferredFlavors, ratingOf } = require("./generated/axeInsightsEngine");
 
 const MAX_FACTS = 12;
 const MAX_FACT_LENGTH = 200;
@@ -159,10 +159,12 @@ function collectionSection(userDoc) {
 
 function describePour(pour) {
   const fip = pour.fip || {};
+  const rating = ratingOf(pour);
   const parts = [
     clean(pour.date, 10),
-    typeof pour.rating === "number" ? `rated ${pour.rating}/10` : null,
-    typeof fip.total === "number" ? `FIP ${fip.total}` : null,
+    // Read the way the app reads it: an unscored pour is not a zero.
+    rating === undefined ? "not rated" : `rated ${rating}/10`,
+    rating !== undefined && typeof fip.total === "number" ? `FIP ${fip.total}` : null,
     pour.occasion ? `occasion: ${clean(pour.occasion, 60)}` : null,
     cleanList(fip.noseAromas, 6).length ? `nose: ${cleanList(fip.noseAromas, 6).join(", ")}` : null,
     cleanList(fip.palateFlavors, 6).length ? `palate: ${cleanList(fip.palateFlavors, 6).join(", ")}` : null,

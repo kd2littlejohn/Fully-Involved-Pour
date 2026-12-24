@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { useWizardDraft } from './useWizardDraft'
 import { useUserData, type NewPourInput } from '../../hooks/useUserData'
 import { useAuth } from '../../hooks/useAuth'
-import { buyAgainToValueScore, computeFipTotal } from '../fip/scoring'
+import { buyAgainToValueScore } from '../fip/scoring'
 import { shareStoryWithTaggedFriends } from '../friends/shareStoryOnSave'
 import { generateAndSaveTastingSummary } from './tastingSummaryOnSave'
 import { uploadAndSaveMemoryPhoto } from './memoryPhotoOnSave'
@@ -24,6 +24,7 @@ import { stepProgress } from './draftProgress'
 import { normalizeTags } from '../flavorTaxonomy/normalizeTags'
 import { AxeInlineSuggestion } from '../sommelier/AxeInlineSuggestion'
 import styles from './PourWizard.module.css'
+import { scoreFrom } from '../fip/rating'
 
 const STEPS = [
   { label: 'Session', Component: SessionStep },
@@ -79,7 +80,7 @@ export function PourWizard({ bottleId, bottleName, existingPour, onClose, onSave
   async function doSave(bottleInstanceId: string | undefined) {
     setSaving(true)
     const value = buyAgainToValueScore(draft.buyAgain)
-    const total = computeFipTotal({ nose: draft.nose, palate: draft.palate, finish: draft.finish, complexity: draft.complexity, value })
+    const total = scoreFrom({ nose: draft.nose, palate: draft.palate, finish: draft.finish, complexity: draft.complexity, value })
 
     const pour: NewPourInput = {
       bottleId,

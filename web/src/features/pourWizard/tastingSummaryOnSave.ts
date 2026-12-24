@@ -1,5 +1,6 @@
 import { generateTastingSummary, hashTastingInput } from '../../data/repositories/tastingSummary'
 import type { Pour, PourAiSummary } from '../../data/types'
+import { ratingOf } from '../fip/rating'
 
 // Fires after a pour is already safely saved (see PourWizard.tsx) — never
 // awaited from the save flow, so an AI failure or slow response has zero
@@ -15,7 +16,7 @@ export async function generateAndSaveTastingSummary(
     palateFlavors: pour.fip.palateFlavors,
     palateNotes: pour.fip.palateNotes,
     finishNotes: pour.fip.finishNotes,
-    rating: pour.rating,
+    rating: ratingOf(pour),
   })
   if (pour.aiSummary?.sourceHash === sourceHash) return
 
@@ -26,7 +27,7 @@ export async function generateAndSaveTastingSummary(
       palateFlavors: pour.fip.palateFlavors,
       palateNotes: pour.fip.palateNotes,
       finishNotes: pour.fip.finishNotes,
-      rating: pour.rating,
+      rating: ratingOf(pour),
     })
     if (!summary) return
     await updatePourAiSummary(pour.id, { text: summary, sourceHash, generatedAt: Date.now() })

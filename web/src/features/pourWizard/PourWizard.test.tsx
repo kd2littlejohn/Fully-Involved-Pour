@@ -122,6 +122,23 @@ describe('PourWizard + AXE', () => {
 })
 
 describe('PourWizard', () => {
+  it('saves a pour with no score as not rated, not as 0', async () => {
+    render(<PourWizard bottleId="b1" bottleName="Eagle Rare" onClose={() => {}} />)
+    await goNext()
+    await userEvent.click(screen.getByRole('button', { name: 'Vanilla' }))
+    for (let i = 0; i < 3; i++) await goNext()
+    // A Buy Again answer on its own isn't a score either.
+    await userEvent.selectOptions(screen.getByLabelText('Would you buy it again?'), 'absolutely')
+    await goNext()
+    expect(screen.getByText('Not rated')).toBeInTheDocument()
+    expect(screen.getByText(/won’t count in your averages/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save Story' }))
+    const saved = mockAddPour.mock.calls[0]![0]
+    expect(saved.rating).toBeUndefined()
+    expect(saved.fip.total).toBeUndefined()
+    expect(saved).toMatchObject({ buyAgain: 'absolutely', fip: { noseAromas: ['Vanilla'] } })
+  })
+
   it('walks all six steps, computes the correct total, and saves the pour', async () => {
     const onClose = vi.fn()
     const onSaved = vi.fn()
