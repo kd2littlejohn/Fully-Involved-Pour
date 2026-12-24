@@ -175,3 +175,14 @@ describe('BottlePhotoHero', () => {
     expect(onImageChange).toHaveBeenCalledWith({ imageUrl: undefined })
   })
 })
+
+it('shows a sourced scan preview only until the owner supplies a photo', () => {
+  const reference = { image: 'https://example.com/ref.jpg', source: 'https://example.com/product', credit: 'Reference' }
+  const props = { reference, name: 'Sample', onImageChange: vi.fn(), onScanResult: vi.fn() }
+  const { rerender } = render(<BottlePhotoHero {...props} />)
+  expect(screen.getByAltText('Sample')).toHaveAttribute('src', reference.image)
+  expect(screen.getByRole('link', { name: /Reference/ })).toHaveAttribute('href', reference.source)
+  rerender(<BottlePhotoHero {...props} imageUrl="own.jpg" />)
+  expect(screen.queryByAltText('Sample')).toBeNull()
+  expect(props.onImageChange).not.toHaveBeenCalled()
+})

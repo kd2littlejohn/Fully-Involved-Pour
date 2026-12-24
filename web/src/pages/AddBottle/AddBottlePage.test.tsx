@@ -1,9 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddBottlePage } from './AddBottlePage'
-import { addBottleFeatures } from './addBottleFeatures'
 import type { Bottle } from '../../data/types'
 
 const mockUseAuth = vi.fn()
@@ -506,7 +505,7 @@ describe('AddBottlePage', () => {
       mockUseAuth.mockReturnValue({ user: { uid: 'user-1' }, loading: false })
     })
 
-    it('is the first, primary option, with manual entry after it and no Scan Barcode', async () => {
+    it('is the first, primary option, with manual entry after it and Scan Barcode', async () => {
       renderPage()
       const scanLabel = await screen.findByLabelText(/Scan Label with AXE/)
       expect(scanLabel).toHaveAttribute('type', 'file')
@@ -514,7 +513,7 @@ describe('AddBottlePage', () => {
       // No `capture`, so iPhone offers both Take Photo and Photo Library.
       expect(scanLabel).not.toHaveAttribute('capture')
       expect(screen.getByRole('button', { name: /^Manual Entry/ })).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /Scan Barcode/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Scan Barcode/ })).toBeInTheDocument()
     })
 
     it('opens the form and hands the picked label photo to AXE straight away', async () => {
@@ -542,14 +541,9 @@ describe('AddBottlePage', () => {
     })
   })
 
-  describe('Scan Barcode (switched off by default)', () => {
+  describe('Scan Barcode', () => {
     beforeEach(() => {
       mockUseAuth.mockReturnValue({ user: { uid: 'user-1' }, loading: false })
-      addBottleFeatures.scanBarcode = true
-    })
-
-    afterEach(() => {
-      addBottleFeatures.scanBarcode = false
     })
 
     it('is offered after Scan Label and Manual Entry when switched on', async () => {

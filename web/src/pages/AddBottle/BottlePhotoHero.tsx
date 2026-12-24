@@ -16,6 +16,7 @@ export interface BottlePhotoChange {
 }
 
 interface BottlePhotoHeroProps {
+  reference?: { image: string; source: string; credit: string } | undefined
   imageUrl?: string
   name?: string
   onImageChange: (change: BottlePhotoChange) => void
@@ -26,8 +27,9 @@ interface BottlePhotoHeroProps {
 
 type Mode = 'scan' | 'camera' | 'library'
 
-export function BottlePhotoHero({ imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
+export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
   const { user } = useAuth()
+  const [failedReference, setFailedReference] = useState<string>()
   const [uploading, setUploading] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -149,7 +151,12 @@ export function BottlePhotoHero({ imageUrl, name, onImageChange, onScanResult, a
   return (
     <div className={styles.hero}>
       <div className={styles.frame}>
-        {imageUrl ? <img className={styles.image} src={imageUrl} alt="" /> : <BottlePlaceholder name={name} />}
+        {imageUrl ? <img className={styles.image} src={imageUrl} alt="" /> : reference && failedReference !== reference.image ? (
+          <a href={reference.source} target="_blank" rel="noreferrer" style={{ display: 'grid', height: '100%', gridTemplateRows: 'minmax(0,1fr) auto', textAlign: 'center' }}>
+            <img className={styles.image} style={{ objectFit: "contain" }} src={reference.image} alt={name} referrerPolicy="no-referrer" onError={() => setFailedReference(reference.image)} />
+            <small>{reference.credit} ↗</small>
+          </a>
+        ) : <BottlePlaceholder name={name} />}
         {busy ? (
           <div className={styles.overlay}>
             <span className={styles.overlayText}>{scanning ? 'AXE is reading the label…' : `Uploading… ${Math.round(progress * 100)}%`}</span>

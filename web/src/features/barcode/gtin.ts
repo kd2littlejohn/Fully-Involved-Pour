@@ -44,7 +44,9 @@ function isRestrictedGtin13(gtin13: string): boolean {
 }
 
 export function normalizeBarcode(raw: unknown): NormalizedBarcode {
-  const code = String(raw ?? '').replace(/[\s-]/g, '')
+  const digits = String(raw ?? '').replace(/[\s-]/g, '')
+  // Only strip the GTIN-14 padding digit, never a packaging indicator.
+  const code = /^0\d{13}$/.test(digits) ? digits.slice(1) : digits
   if (!/^\d+$/.test(code)) return { error: 'not-numeric' }
 
   if (code.length === 8) {

@@ -103,3 +103,10 @@ describe('planIncreaseQuantity', () => {
     expect(planIncreaseQuantity(barBottle({ status: 'wishlist' }), id)).toEqual({ kind: 'move-to-bar', patch: { status: 'sealed' } })
   })
 })
+
+it('keeps same-name bottles with conflicting proof, size or code separate', () => {
+  for (const change of [{proof:105}, {bottleSize:375}, {upc:'088004005504'}]) {
+    const saved = barBottle({upc:'036000291452', ...change})
+    expect(findInBar([saved], GTIN, scanned({proof:100, sizeMl:750}), saved.id).sameRelease).toEqual([])
+  }
+})
