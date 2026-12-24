@@ -12,6 +12,7 @@ import {
 } from '../../features/infinityBottle/selectors'
 import { fipTier } from '../../features/fip/tiers'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { parseDisplayDate } from '../../data/localDate'
 import { useUserData } from '../../hooks/useUserData'
 import styles from './BlendBreakdownPage.module.css'
 
@@ -164,7 +165,7 @@ export function BlendBreakdownPage() {
                     className={bottle ? `${styles.timelineRow} ${styles.timelineRowLink}` : styles.timelineRow}
                     onClick={bottle ? () => goToSource(addition.sourceBottleId) : undefined}
                   >
-                    <span className={styles.timelineDate}>{dateFormatter.format(new Date(addition.date))}</span>
+                    <span className={styles.timelineDate}>{dateFormatter.format(parseDisplayDate(addition.date))}</span>
                     <span className={styles.timelineText}>
                       Added {addition.amountMl}ml {addition.bottleName}
                     </span>

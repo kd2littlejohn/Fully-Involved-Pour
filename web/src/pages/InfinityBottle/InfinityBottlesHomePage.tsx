@@ -18,6 +18,7 @@ import { OverflowMenu } from '../../components/ui/OverflowMenu'
 import { fipTier } from '../../features/fip/tiers'
 import { useUserData } from '../../hooks/useUserData'
 import type { InfinityBottle } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import styles from './InfinityBottlesHomePage.module.css'
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -155,8 +156,8 @@ export function InfinityBottlesHomePage() {
             <span className={styles.metaItem}>{sourceCount} source bottles</span>
           </div>
           <div className={styles.metaRow}>
-            {lastAdditionDate(ib) ? <span className={styles.metaItem}>Last addition {dateFormatter.format(new Date(lastAdditionDate(ib)!))}</span> : null}
-            {lastTastingDate(ib) ? <span className={styles.metaItem}>Last tasting {dateFormatter.format(new Date(lastTastingDate(ib)!))}</span> : null}
+            {lastAdditionDate(ib) ? <span className={styles.metaItem}>Last addition {dateFormatter.format(parseDisplayDate(lastAdditionDate(ib)!))}</span> : null}
+            {lastTastingDate(ib) ? <span className={styles.metaItem}>Last tasting {dateFormatter.format(parseDisplayDate(lastTastingDate(ib)!))}</span> : null}
           </div>
 
           <div className={styles.actions}>

@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import type { Memory } from '../../data/types'
+import { parseDisplayDate } from '../../data/localDate'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { OverflowMenu, type OverflowMenuItem } from '../../components/ui/OverflowMenu'
@@ -98,7 +99,7 @@ export function MemoryDetail({ memory, bottleName, onClose }: MemoryDetailProps)
     )
   }
 
-  const metaParts = [dateFormatter.format(new Date(memory.date)), memory.occasion, memory.location, bottleName].filter(Boolean)
+  const metaParts = [dateFormatter.format(parseDisplayDate(memory.date)), memory.occasion, memory.location, bottleName].filter(Boolean)
 
   return (
     <Modal title={memory.title} onClose={onClose}>

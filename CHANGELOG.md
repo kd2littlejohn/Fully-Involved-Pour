@@ -4,6 +4,7 @@ Fixed
 - **Repeated gray flavor tags.** AI Tasting Note returns lowercase flavors, which were added next to the same flavor already picked. Tags are now saved in one spelling, once per sense.
 - **One set of flavor counts.** The insight card, AXE and Your Palate read the same per-flavor counts. AXE no longer words the counts on the card, and in chat is given them and told never to count.
 - **A flavor is only called a preference when your ratings show it**: 5 or more pours with flavor notes on each side of 8.0, and clearly more common in the higher-rated ones. Otherwise the app says what turns up often, or that there isn't enough to compare.
+- **Dates no longer show a day early** west of UTC on pour pages and cards, memories, milestones, Infinity Bottles and Friends. Saved dates were always right.
 
 Added
 - **Settings > Clean Up Flavor Tags**, shown only when saved pours have repeated or untidy tags. It previews every change, needs a backup download first, changes nothing but the tags shown, and has Undo.

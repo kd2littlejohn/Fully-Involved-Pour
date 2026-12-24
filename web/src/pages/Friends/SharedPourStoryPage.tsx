@@ -11,6 +11,7 @@ import { hideSharedMomentForUser } from '../../data/hiddenSharedMoments'
 import { ReactionBar } from '../../features/friends/ReactionBar'
 import { CommentsList } from '../../features/friends/CommentsList'
 import { FriendBottleQuickView, type FriendBottleQuickViewTarget } from '../../features/friends/FriendBottleQuickView'
+import { parseDisplayDate } from '../../data/localDate'
 import styles from './SharedPourStoryPage.module.css'
 
 function initials(name: string): string {
@@ -22,7 +23,7 @@ function initials(name: string): string {
 }
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
+  const d = parseDisplayDate(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
