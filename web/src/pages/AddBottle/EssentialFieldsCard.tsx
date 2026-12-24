@@ -4,6 +4,8 @@ import { Combobox } from '../../components/ui/Combobox'
 import { Button } from '../../components/ui/Button'
 import { lookupBottleInfo, lookupDistillery, type DistilleryInfoResult } from '../../data/repositories/ai'
 import { distilleryToOption, searchDistilleries } from '../../data/distillery/search'
+import type { IowaListing, IowaMatch } from '../../features/barcode/iowaNameMatch'
+import { IowaCatalogNote, type IowaCredit } from './IowaCatalogNote'
 import styles from './FieldsCard.module.css'
 
 export interface EssentialFieldsValues {
@@ -32,6 +34,8 @@ interface EssentialFieldsCardProps {
    */
   proofVaries?: boolean
   catalogSelection?: boolean
+  /** Told which details a lookup supplied, so a label scan can still replace them. */
+  onAutoFilled?: (autoFilled: AutoFilled) => void
 }
 
 // How long to let typing settle before auto-firing the lookup — long enough
@@ -52,19 +56,94 @@ function hasBlankTarget(values: EssentialFieldsValues): boolean {
   )
 }
 
+// Details a lookup supplies that depend on the exact release, not just the
+// brand. Remembered when filled, so finishing or changing the name replaces
+// them instead of keeping the previous match's.
+type ReleaseField = 'type' | 'proof' | 'bottleSize' | 'ageStatement'
+export type AutoFilled = Partial<Record<ReleaseField, string>>
+
+// The form as the user (or their label) left it, without what a lookup filled in.
+export function withoutAutoFilled(values: EssentialFieldsValues, autoFilled: AutoFilled): EssentialFieldsValues {
+  const own = { ...values }
+  for (const [field, filled] of Object.entries(autoFilled) as [ReleaseField, string][]) {
+    if (own[field] === filled) own[field] = ''
+  }
+  return own
+}
+
+// The catalog is large, so it loads on the first lookup, not with the form.
+async function searchIowa(name: string, known: { proof?: number; type?: string }): Promise<{ match: IowaMatch; credit: IowaCredit } | null> {
+  try {
+    const { matchIowaName, iowaCredit } = await import('../../features/barcode/iowaNameMatch')
+    return { match: matchIowaName(name, known), credit: iowaCredit }
+  } catch {
+    return null
+  }
+}
+
 interface DistilleryBioState {
   name: string
   loading: boolean
   info: DistilleryInfoResult | null
 }
 
-export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode, catalogSelection, proofVaries = false }: EssentialFieldsCardProps) {
+export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode, catalogSelection, proofVaries = false, onAutoFilled }: EssentialFieldsCardProps) {
   const [lookingUp, setLookingUp] = useState(false)
   const [aiStatus, setAiStatus] = useState<string | null>(null)
   const [distilleryBio, setDistilleryBio] = useState<DistilleryBioState | null>(null)
   // The exact name we've already auto-looked-up, so typing elsewhere (or a
   // re-render) never re-fires the same query — only a genuinely new name does.
   const autoLookupDoneForRef = useRef<string | null>(null)
+  const [iowa, setIowa] = useState<{ query: string; match: IowaMatch; credit: IowaCredit } | null>(null)
+  // The listing whose details were used: a clear match, or the user's pick.
+  const [iowaListing, setIowaListing] = useState<IowaListing | null>(null)
+
+  // Lookups take a while, and the user keeps typing: results are merged into
+  // what the form holds when they arrive, never what it held when they began.
+  const valuesRef = useRef(values)
+  useEffect(() => {
+    valuesRef.current = values
+  }, [values])
+  const autoFilledRef = useRef<AutoFilled>({})
+  // True once Iowa's match says only the bottle's label can give the proof.
+  const labelOnlyProofRef = useRef(false)
+
+  function ownValues(): EssentialFieldsValues {
+    return withoutAutoFilled(valuesRef.current, autoFilledRef.current)
+  }
+
+  function apply(next: EssentialFieldsValues, filled: AutoFilled) {
+    autoFilledRef.current = filled
+    onAutoFilled?.(filled)
+    valuesRef.current = next
+    const { distillery, type, region, proof, bottleSize, ageStatement, mashBillCorn, mashBillRyeWheat, mashBillMalted } = next
+    onChange({ distillery, type, region, proof, bottleSize, ageStatement, mashBillCorn, mashBillRyeWheat, mashBillMalted })
+  }
+
+  // Blank fields only: a label's or the user's own details always win.
+  function applyListing(listing: IowaListing) {
+    const own = ownValues()
+    const size = listing.sizes.length === 1 && (listing.sizes[0] === 750 || listing.sizes[0] === 700) ? listing.sizes[0] : undefined
+    const offered: Record<ReleaseField, string> = {
+      type: listing.type ?? '',
+      proof: listing.proof !== null && !proofVaries ? String(listing.proof) : '',
+      bottleSize: size ? String(size) : '',
+      ageStatement: listing.ageStatement ?? '',
+    }
+    const next = { ...own }
+    const filled: AutoFilled = {}
+    for (const field of Object.keys(offered) as ReleaseField[]) {
+      if (own[field].trim()) continue
+      // Anything the listing can't say may stay as AXE filled it, except a
+      // proof that has to come from the bottle's own label.
+      const value = offered[field] || (field === 'proof' && listing.proofVaries ? '' : valuesRef.current[field])
+      next[field] = value
+      if (value) filled[field] = value
+    }
+    labelOnlyProofRef.current = listing.proofVaries
+    apply(next, filled)
+    setIowaListing(listing)
+  }
 
   // Fires only right after AI supplies the distillery — not on every manual
   // edit of the field, which would mean a lookup call on every keystroke.
@@ -86,33 +165,58 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
     if (query.length < 3 || lookingUp) return
     setLookingUp(true)
     if (!auto) setAiStatus(`✨ Asking AI about "${query}"...`)
-    const distilleryWasBlank = !values.distillery.trim()
+    const own = ownValues()
+    const distilleryWasBlank = !own.distillery.trim()
+    const stale = () => {
+      if (valuesRef.current.name.trim() === query) return false
+      setAiStatus(null)
+      return true
+    }
+    // Side by side, but Iowa's details go in first: they are published
+    // figures, and AXE fills whatever is still blank after them.
+    const iowaSearch = catalogSelection ? Promise.resolve(null) : searchIowa(query, { proof: Number(own.proof) || undefined, type: own.type })
+    const aiSearch = lookupBottleInfo(query).catch(() => null)
     try {
-      const info = await lookupBottleInfo(query)
-      if (!info.known) {
+      const found = await iowaSearch
+      if (stale()) return
+      setIowa(found && { query, ...found })
+      setIowaListing(null)
+      if (Object.keys(autoFilledRef.current).length > 0) apply(ownValues(), {})
+      labelOnlyProofRef.current = found?.match.kind === 'choices' && found.match.listings.every((l) => l.proofVaries)
+      if (found?.match.kind === 'clear') applyListing(found.match.listing)
+
+      const info = await aiSearch
+      if (stale()) return
+      if (!info?.known) {
         // A silent no-op for the background auto-run — most typed names
         // simply won't match a known product, and surfacing that as
         // unsolicited "no match" feedback while someone is still typing
         // reads as an error rather than the non-event it is. The manual
         // button still reports it, since that's an explicit ask.
-        if (!auto) setAiStatus('No close match yet. Keep typing, or save it manually.')
+        if (!auto) setAiStatus(found && found.match.kind !== 'none' ? null : 'No close match yet. Keep typing, or save it manually.')
         return
       }
-      onChange({
-        distillery: values.distillery.trim() || info.distillery || values.distillery,
-        type: values.type.trim() || info.type || values.type,
-        region: values.region.trim() || info.region || values.region,
-        proof: values.proof || (info.proof && !proofVaries ? String(info.proof) : values.proof),
-        ageStatement: values.ageStatement.trim() || info.ageStatement || values.ageStatement,
-        mashBillCorn: values.mashBillCorn || (info.mashBillCorn ? String(info.mashBillCorn) : values.mashBillCorn),
+      const current = valuesRef.current
+      const labelOnlyProof = proofVaries || labelOnlyProofRef.current
+      const next: EssentialFieldsValues = {
+        ...current,
+        distillery: current.distillery.trim() || info.distillery || current.distillery,
+        type: current.type.trim() || info.type || current.type,
+        region: current.region.trim() || info.region || current.region,
+        proof: current.proof || (info.proof && !labelOnlyProof ? String(info.proof) : current.proof),
+        ageStatement: current.ageStatement.trim() || info.ageStatement || current.ageStatement,
+        mashBillCorn: current.mashBillCorn || (info.mashBillCorn ? String(info.mashBillCorn) : current.mashBillCorn),
         mashBillRyeWheat:
-          values.mashBillRyeWheat || (info.mashBillRyeWheat ? String(info.mashBillRyeWheat) : values.mashBillRyeWheat),
-        mashBillMalted: values.mashBillMalted || (info.mashBillMalted ? String(info.mashBillMalted) : values.mashBillMalted),
-      })
+          current.mashBillRyeWheat || (info.mashBillRyeWheat ? String(info.mashBillRyeWheat) : current.mashBillRyeWheat),
+        mashBillMalted: current.mashBillMalted || (info.mashBillMalted ? String(info.mashBillMalted) : current.mashBillMalted),
+      }
+      const filled = { ...autoFilledRef.current }
+      for (const field of ['type', 'proof', 'ageStatement'] as const) {
+        if (next[field] !== current[field]) filled[field] = next[field]
+      }
+      apply(next, filled)
       setAiStatus(`✨ AI filled in ${info.distillery || 'details'} for this bottle.`)
       if (distilleryWasBlank && info.distillery) void loadDistilleryBio(info.distillery)
-    } catch {
-      if (!auto) setAiStatus('No close match yet. Keep typing, or save it manually.')
     } finally {
       setLookingUp(false)
     }
@@ -128,14 +232,14 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
     const query = values.name.trim()
     if (catalogSelection || query.length < 3 || lookingUp) return
     if (autoLookupDoneForRef.current === query) return
-    if (!hasBlankTarget(values)) return
+    if (!hasBlankTarget(ownValues())) return
     const timer = setTimeout(() => {
       autoLookupDoneForRef.current = query
       void runLookup(true)
     }, AUTO_LOOKUP_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the name should re-trigger this; re-running on every field edit would refire mid-fill
-  }, [values.name])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the name should re-trigger this (or a lookup for an earlier name ending); re-running on every field edit would refire mid-fill
+  }, [values.name, lookingUp])
 
   function handleAskAi() {
     void runLookup(false)
@@ -177,6 +281,19 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
       </button>
       {aiStatus ? <p className={styles.aiStatus}>{aiStatus}</p> : null}
 
+      {iowa && iowa.query === values.name.trim() && iowa.match.kind !== 'none' ? (
+        <IowaCatalogNote
+          match={iowa.match}
+          credit={iowa.credit}
+          chosen={iowaListing}
+          bottleSize={values.bottleSize}
+          proof={values.proof}
+          onChoose={applyListing}
+          onDismiss={() => setIowa(null)}
+          onSize={(ml) => onChange({ bottleSize: String(ml) })}
+        />
+      ) : null}
+
       <Field label="Distillery" htmlFor="ab-distillery">
         <Combobox
           id="ab-distillery"
@@ -205,7 +322,7 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
         </div>
       ) : null}
 
-      <div className={styles.row3}>
+      <div className={styles.typeRow}>
         <Field label="Type" htmlFor="ab-type">
           <input
             id="ab-type"
@@ -224,7 +341,7 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
             inputMode="decimal"
             value={values.proof}
             onChange={(e) => onChange({ proof: e.target.value })}
-            placeholder={proofVaries ? 'From your label' : '90'}
+            placeholder={proofVaries || iowaListing?.proofVaries ? 'From your label' : '90'}
           />
         </Field>
 

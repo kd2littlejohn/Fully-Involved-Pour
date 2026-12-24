@@ -16,6 +16,10 @@
 }
 
 .control {
+  /* Inputs have a wide default size (widest on iPhone); without this they push
+     narrow columns past the edge of the screen. */
+  width: 100%;
+  min-width: 0;
   background: var(--fip-card);
   border: 1px solid var(--fip-border);
   border-radius: var(--fip-radius-md);

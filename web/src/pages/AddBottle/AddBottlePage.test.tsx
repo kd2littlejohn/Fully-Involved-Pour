@@ -67,7 +67,8 @@ vi.mock('./BottlePhotoHero', () => ({
   ),
 }))
 
-vi.mock('./EssentialFieldsCard', () => ({
+vi.mock('./EssentialFieldsCard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./EssentialFieldsCard')>()),
   EssentialFieldsCard: ({
     values,
     onChange,

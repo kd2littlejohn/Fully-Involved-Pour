@@ -71,8 +71,10 @@
   min-height: 48px;
   padding: 0 var(--fip-space-5);
   border-radius: var(--fip-radius-round);
-  background: var(--fip-amber);
-  color: var(--fip-black);
+  /* Outlined: saving is the page's one filled amber button. */
+  border: 1px solid var(--fip-amber);
+  background: transparent;
+  color: var(--fip-amber);
   font-weight: 600;
   font-size: var(--fip-text-sm);
   cursor: pointer;

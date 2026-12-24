@@ -14,14 +14,32 @@
 
 .row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fip-space-4);
 }
 
 .row3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--fip-space-4);
+}
+
+/* Type, Proof, Bottle size: on phones Type gets its own line, so all three
+   stay readable. */
+.typeRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--fip-space-4);
+}
+
+@media (max-width: 639px) {
+  .typeRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .typeRow > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .groupLabel {
@@ -40,7 +58,7 @@
 }
 
 .askAiLink {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-height: 36px;
   padding: 0;

@@ -11,7 +11,7 @@ import { deletePhotoIfSafe } from '../../features/photoUpload/uploadPhoto'
 import { resolveActiveInstanceId, rollupFromInstances } from '../../features/bottleInstances/selectors'
 import { BottlePhotoHero, type BottlePhotoChange } from './BottlePhotoHero'
 import { AddBottleEntryChoice } from './AddBottleEntryChoice'
-import { EssentialFieldsCard, type EssentialFieldsValues } from './EssentialFieldsCard'
+import { EssentialFieldsCard, withoutAutoFilled, type AutoFilled, type EssentialFieldsValues } from './EssentialFieldsCard'
 import { OwnershipFieldsCard, type OwnershipFieldsValues } from './OwnershipFieldsCard'
 import { BottleInstancesCard, blankInstanceDraft, type InstanceDraft } from './BottleInstancesCard'
 import { RarityFieldsCard, blankRarityFieldsValues, type RarityFieldsValues } from './RarityFieldsCard'
@@ -207,19 +207,26 @@ export function AddBottlePage() {
   // Batch, barrel and store pick read off the label become part of the name
   // (the existing convention, see features/barcode/inventory.ts), so two
   // batches of one bottle never look like duplicates.
+  // What the label says replaces what a name lookup filled in, never what
+  // the user typed.
+  const autoFilledRef = useRef<AutoFilled>({})
   function handleScanResult(info: LabelScanResult) {
     const scannedName = info.name
       ? composeBarName({ name: info.name, batch: info.batch || null, barrel: info.barrel || null, storePick: info.storePick || null })
       : ''
-    setEssential((prev) => ({
-      ...prev,
-      name: prev.name.trim() || scannedName || prev.name,
-      distillery: prev.distillery.trim() || info.distillery || prev.distillery,
-      type: info.type || prev.type,
-      region: prev.region.trim() || info.region || prev.region,
-      proof: prev.proof || (info.proof ? String(info.proof) : prev.proof),
-      ageStatement: prev.ageStatement.trim() || info.ageStatement || prev.ageStatement,
-    }))
+    const autoFilled = autoFilledRef.current
+    setEssential((prev) => {
+      const own = withoutAutoFilled(prev, autoFilled)
+      return {
+        ...prev,
+        name: prev.name.trim() || scannedName || prev.name,
+        distillery: prev.distillery.trim() || info.distillery || prev.distillery,
+        type: info.type || prev.type,
+        region: prev.region.trim() || info.region || prev.region,
+        proof: own.proof || (info.proof ? String(info.proof) : prev.proof),
+        ageStatement: own.ageStatement.trim() || info.ageStatement || prev.ageStatement,
+      }
+    })
   }
 
   function openScanner() {
@@ -479,6 +486,9 @@ export function AddBottlePage() {
                 onScanBarcode={isEditing || !addBottleFeatures.scanBarcode ? undefined : openScanner}
                 catalogSelection={barcode?.catalogSelection}
                 proofVaries={barcode?.bottle.proofVaries ?? false}
+                onAutoFilled={(autoFilled) => {
+                  autoFilledRef.current = autoFilled
+                }}
               />
               <OwnershipFieldsCard
                 values={ownership}

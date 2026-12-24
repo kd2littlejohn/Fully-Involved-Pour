@@ -17,7 +17,7 @@ export const catalog: {
 
 // Vendor isn't necessarily the distiller. Reported age can be in months.
 // Only use an age explicitly stated in years and corroborated by the listing.
-function labelAge(name: string, ages: number[]) {
+export function labelAge(name: string, ages: number[]) {
   const match = /\b([1-9]\d?)\s*[- ]?\s*(?:yr|year)s?\b/i.exec(name)
   return match && ages.length === 1 && ages[0] === Number(match[1]) && !/\d\s*[-–/]\s*\d/.test(name)
     ? match[1] + ' years' : null
