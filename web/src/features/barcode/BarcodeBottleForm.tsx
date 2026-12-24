@@ -96,6 +96,9 @@ export function BarcodeBottleForm({ draft, onChange }: BarcodeBottleFormProps) {
             onChange={(e) => onChange(editDraft(draft, 'category', e.target.value))}
           >
             <option value="">Not sure</option>
+            {draft.values.category && !CATEGORIES.includes(draft.values.category) && (
+              <option value={draft.values.category}>{draft.values.category}</option>
+            )}
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}

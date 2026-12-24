@@ -192,7 +192,7 @@ describe('ScanBarcodeFlow', () => {
     )
     render(<ScanBarcodeFlow {...props()} />)
     await scan()
-    expect(await screen.findByText("No match in FIP's catalog yet.")).toBeInTheDocument()
+    expect(await screen.findByText(/Barcode read. No whiskey match/)).toBeInTheDocument()
     expect(mockLookup).toHaveBeenCalledTimes(1)
     await userEvent.click(screen.getByRole('button', { name: 'Ask AXE about this barcode' }))
     expect(mockLookup).toHaveBeenLastCalledWith(GTIN, { useAxe: true })
@@ -248,12 +248,62 @@ describe('ScanBarcodeFlow', () => {
     expect(p.onUse).toHaveBeenCalledWith(expect.objectContaining({ status: 'sealed', gtin13: null, printedBarcode: null, origin: 'manual' }))
   })
 
-  describe('Google first for an unknown barcode', () => {
-    it('searches Google automatically when FIP’s catalog has no match, and shows its sources and Search Suggestions', async () => {
+  it('reads a non-whiskey UPC-E and keeps manual entry available without a search', async () => {
+    mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
+    render(<ScanBarcodeFlow {...props()} />)
+    await scan('06647988')
+    expect(await screen.findByText(/No whiskey match/)).toBeInTheDocument()
+    expect(mockLookup).toHaveBeenCalledWith('0066479000088')
+    expect(mockLookupGoogle).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Enter details manually' }))
+    expect(screen.getByLabelText(/Bottle name/)).toHaveValue('')
+  })
+
+  it('keeps both Iowa editions available when online lookup fails, then hands off only the selected draft', async () => {
+    mockLookup.mockRejectedValue(new Error('offline'))
+    const p = props()
+    render(<ScanBarcodeFlow {...p} />)
+    await scan('0860007585364')
+    expect(await screen.findByRole('button', { name: /Four Roses Single Barrel OBSF/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Four Roses Single Barrel OBSK/ }))
+    expect(screen.getByLabelText('Proof')).toHaveValue('100')
+    expect(screen.getByLabelText(/Bottle name/)).toHaveValue('Four Roses Single Barrel OBSK')
+    expect(p.onUse).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to My Bar' }))
+    expect(p.onUse).toHaveBeenCalledWith(expect.objectContaining({
+      origin: 'manual', candidateId: null, catalogSelection: true,
+      bottle: expect.objectContaining({ name: 'Four Roses Single Barrel OBSK', sizeMl: 750, proof: 100, ageStatement: null }),
+    }))
+    expect(mockLookupGoogle).not.toHaveBeenCalled()
+  })
+
+  it('can choose the local result before the network responds', async () => {
+    mockLookup.mockReturnValue(new Promise(() => {}))
+    render(<ScanBarcodeFlow {...props()} />)
+    await scan('08043290')
+    await userEvent.click(await screen.findByRole('button', { name: /Redbreast American Oak/ }))
+    expect(screen.getByLabelText('Type')).toHaveValue('Irish whiskey')
+    expect(screen.getByLabelText('Proof')).toHaveValue('101')
+    expect(mockLookupGoogle).not.toHaveBeenCalled()
+  })
+
+  it('keeps a saved release selectable if the online barcode index is unavailable', async () => {
+    mockBottles = [{ id: 'fixture', name: 'Stored edition', upc: '036000291452', status: 'sealed', proof: 92, bottleSize: 750 }]
+    mockLookup.mockRejectedValue(new Error('offline'))
+    render(<ScanBarcodeFlow {...props()} />)
+    await scan()
+    await userEvent.click(await screen.findByRole('button', { name: /Stored edition/ }))
+    expect(screen.getByLabelText('Proof')).toHaveValue('92')
+    expect(screen.getByRole('button', { name: 'Increase quantity' })).toBeInTheDocument()
+  })
+
+  describe('Optional Google lookup for an unknown barcode', () => {
+    it('searches Google on request when FIP’s catalog has no match, and shows its sources and Search Suggestions', async () => {
       mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
       mockLookupGoogle.mockResolvedValue(googleFound())
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findByText('This barcode can be 2 different bottles. Pick yours.')).toBeInTheDocument()
       expect(mockLookupGoogle).toHaveBeenCalledWith(GTIN)
       expect(screen.getAllByText('Google suggestion · not verified')).toHaveLength(2)
@@ -278,8 +328,8 @@ describe('ScanBarcodeFlow', () => {
       mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: false, googleStatus: 'off' }))
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
-      expect(await screen.findByText("No match in FIP's catalog yet.")).toBeInTheDocument()
-      expect(screen.getByRole('alert')).toHaveTextContent('Google search is turned off in FIP right now.')
+      expect(await screen.findByText(/Barcode read. No whiskey match/)).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).toBeNull()
       expect(mockLookupGoogle).not.toHaveBeenCalled()
     })
 
@@ -288,6 +338,7 @@ describe('ScanBarcodeFlow', () => {
       mockLookupGoogle.mockResolvedValue(lookupResult({ status: 'not-found', verified: [], google: { status: 'error', reason: 'auth' } }))
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('Google didn’t accept FIP’s API key.')
       expect(screen.getByRole('button', { name: 'Ask AXE about this barcode' })).toBeInTheDocument()
     })
@@ -298,6 +349,7 @@ describe('ScanBarcodeFlow', () => {
       mockLookupGoogle.mockResolvedValue({ ...googleFound(), gtin13: gtin })
       render(<ScanBarcodeFlow {...props()} />)
       await scan('082184009017')
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findAllByText('Google suggestion · not verified')).toHaveLength(2)
       expect(mockLookup).toHaveBeenCalledWith(gtin)
       expect(mockLookupGoogle).toHaveBeenCalledWith(gtin)
@@ -316,6 +368,7 @@ describe('ScanBarcodeFlow', () => {
       )
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findByText(/Google couldn’t identify this barcode/)).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Ask AXE about this barcode' }))
       expect(await screen.findByText('AXE suggestion · not verified')).toBeInTheDocument()
@@ -327,6 +380,7 @@ describe('ScanBarcodeFlow', () => {
       mockLookupGoogle.mockRejectedValue(new Error('network'))
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findByText(/FIP couldn’t reach its server to search Google/)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Ask AXE about this barcode' })).toBeInTheDocument()
     })
@@ -337,6 +391,7 @@ describe('ScanBarcodeFlow', () => {
       const p = props()
       render(<ScanBarcodeFlow {...p} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       await userEvent.click(await screen.findByRole('button', { name: /Google Bourbon Barrel Proof/ }))
       expect(screen.getByText(/A Google suggestion — not verified/)).toBeInTheDocument()
       expect(screen.getByTitle('Google Search suggestions')).toBeInTheDocument()
@@ -357,6 +412,7 @@ describe('ScanBarcodeFlow', () => {
       mockLookupGoogle.mockResolvedValue(googleFound({ confidence: 'low' }))
       render(<ScanBarcodeFlow {...props()} />)
       await scan()
+      await userEvent.click(await screen.findByRole('button', { name: 'Search Google' }))
       expect(await screen.findByText(/Google isn’t sure about this one/)).toBeInTheDocument()
     })
   })
