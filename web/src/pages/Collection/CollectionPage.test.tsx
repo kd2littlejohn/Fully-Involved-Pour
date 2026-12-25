@@ -120,6 +120,28 @@ describe('CollectionPage', () => {
     expect(screen.queryByText(/Pappy 15/)).not.toBeInTheDocument()
   })
 
+  it('hides wishlist, incoming and finished bottles from All, but still finds them by filter and by search', async () => {
+    mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
+    const finished: Bottle = { id: 'b6', name: 'Old Friend', status: 'finished', createdAt: 6 }
+    mockUseUserData.mockReturnValue({
+      userDoc: { bottles: [...bottles, finished], pours: [], memories: [], infinityBottles: [], customLibrary: [], people: [] },
+      loading: false,
+      signedIn: true,
+    })
+    renderCollection()
+    expect(screen.queryByText(/Pappy 15/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Old Friend')).not.toBeInTheDocument()
+    expect(screen.queryByText('Elmer T. Lee')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'More Filters' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Wishlist/ }))
+    expect(screen.getByText(/Pappy 15/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'All' }))
+    await userEvent.type(screen.getByRole('searchbox'), 'old friend')
+    expect(screen.getByText('Old Friend')).toBeInTheDocument()
+  })
+
   it('offers Finished and Low Fill, once summary tiles, in the More Filters sheet', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
@@ -307,14 +329,14 @@ describe('CollectionPage', () => {
     await openBarMenu()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Select bottles' }))
     await userEvent.click(screen.getByRole('button', { name: 'Select All' }))
-    expect(screen.getByText('5 selected')).toBeInTheDocument()
+    expect(screen.getByText('3 selected')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete Selected' }))
-    expect(screen.getByText('Delete 5 bottles?')).toBeInTheDocument()
+    expect(screen.getByText('Delete 3 bottles?')).toBeInTheDocument()
     expect(mockDeleteBottles).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }))
-    expect(mockDeleteBottles).toHaveBeenCalledWith(['b1', 'b2', 'b3', 'b4', 'b5'])
+    expect(mockDeleteBottles).toHaveBeenCalledWith(['b1', 'b2', 'b4'])
   })
 
   it('sorts bottles by name when a sort option is chosen', async () => {

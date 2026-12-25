@@ -24,7 +24,7 @@ import { LegacyBottleCard } from '../../features/collection/LegacyBottleCard'
 import { QuickFilterChips } from '../../features/collection/QuickFilterChips'
 import { CollectionFilterSheet } from '../../features/collection/CollectionFilterSheet'
 import { matchesFilter, filterLabel, ALL_FILTERS, type Filter } from '../../features/collection/collectionFilters'
-import { getInfinityIngredientBottleIds } from '../../features/collection/inventoryFilters'
+import { getInfinityIngredientBottleIds, isOnMyBar } from '../../features/collection/inventoryFilters'
 import {
   initialInventoryView,
   inventorySearchString,
@@ -130,16 +130,23 @@ export function CollectionPage() {
   const coreBarBottles = useMemo(() => getCoreBarBottles(userDoc.bottles, userDoc.pours), [userDoc.bottles, userDoc.pours])
   const infinityIngredientIds = useMemo(() => getInfinityIngredientBottleIds(userDoc.infinityBottles), [userDoc.infinityBottles])
 
+  // Searching from All looks through everything, so a wishlist or finished
+  // bottle can still be found by name.
+  function bottlesFor(value: Filter): Bottle[] {
+    if (value === 'core-bar') return coreBarBottles
+    if (value === 'all' && query.trim()) return userDoc.bottles
+    return userDoc.bottles.filter((bottle) => matchesFilter(bottle, value, userDoc.pours, infinityIngredientIds))
+  }
+
   const filteredBottles = useMemo(() => {
-    const base = filter === 'core-bar' ? coreBarBottles : userDoc.bottles.filter((bottle) => matchesFilter(bottle, filter, userDoc.pours, infinityIngredientIds))
-    return base.filter((bottle) => matchesQuery(bottle, query)).filter((bottle) => matchesRarityFilter(bottle, rarityFilter))
+    return bottlesFor(filter).filter((bottle) => matchesQuery(bottle, query)).filter((bottle) => matchesRarityFilter(bottle, rarityFilter))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bottlesFor closes over the same state already listed below
   }, [userDoc.bottles, userDoc.pours, filter, coreBarBottles, infinityIngredientIds, query, rarityFilter])
 
   const sortedBottles = useMemo(() => sortBottles(filteredBottles, sort, userDoc.pours), [filteredBottles, sort, userDoc.pours])
 
   function countForFilter(value: Filter): number {
-    const base = value === 'core-bar' ? coreBarBottles : userDoc.bottles.filter((b) => matchesFilter(b, value, userDoc.pours, infinityIngredientIds))
-    return base.filter((bottle) => matchesQuery(bottle, query)).filter((bottle) => matchesRarityFilter(bottle, rarityFilter)).length
+    return bottlesFor(value).filter((bottle) => matchesQuery(bottle, query)).filter((bottle) => matchesRarityFilter(bottle, rarityFilter)).length
   }
 
   const summary = useMemo(
@@ -152,7 +159,7 @@ export function CollectionPage() {
     [userDoc.bottles, userDoc.pours, infinityIngredientIds, query, rarityFilter],
   )
 
-  const rarity = useMemo(() => rarityBreakdown(userDoc.bottles), [userDoc.bottles])
+  const rarity = useMemo(() => rarityBreakdown(userDoc.bottles.filter(isOnMyBar)), [userDoc.bottles])
   const rarityReviewQueue = useMemo(() => selectRarityReviewQueue(userDoc.bottles), [userDoc.bottles])
   const hasActiveFilter = filter !== 'all' || rarityFilter !== null
 
@@ -356,7 +363,7 @@ export function CollectionPage() {
               active={filter}
               counts={Object.fromEntries(ALL_FILTERS.map((f) => [f.value, countForFilter(f.value)])) as Record<Filter, number>}
               rarity={rarityFilter}
-              uncommonCount={userDoc.bottles.filter((b) => matchesQuery(b, query) && matchesRarityFilter(b, 'uncommon')).length}
+              uncommonCount={bottlesFor(filter).filter((b) => matchesQuery(b, query) && matchesRarityFilter(b, 'uncommon')).length}
               onSelect={setFilter}
               onRarityChange={setRarityFilter}
               onClose={() => setShowFilterSheet(false)}
