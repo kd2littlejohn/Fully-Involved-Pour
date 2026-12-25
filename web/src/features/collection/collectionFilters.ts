@@ -1,6 +1,7 @@
 import type { Bottle, Pour } from '../../data/types'
 import {
   isLowFill,
+  isOnMyBar,
   needsReplacement,
   isRareOrUnicorn,
   isNeverReviewed,
@@ -41,7 +42,7 @@ export interface FilterMeta {
 // lives in the "More Filters" sheet so the page never has to render all 15
 // as large permanent buttons (see CollectionFilterSheet).
 export const QUICK_FILTERS: FilterMeta[] = [
-  { value: 'all', label: 'All', description: 'Every bottle you own.' },
+  { value: 'all', label: 'All', description: 'Every bottle on your bar.' },
   { value: 'open', label: 'Open', description: 'Bottles currently opened.' },
   { value: 'sealed', label: 'Sealed', description: 'Unopened bottles.' },
 ]
@@ -74,7 +75,7 @@ export function filterLabel(value: Filter): string {
 export function matchesFilter(bottle: Bottle, filter: Filter, pours: Pour[], infinityIngredientIds: Set<string>): boolean {
   switch (filter) {
     case 'all':
-      return true
+      return isOnMyBar(bottle)
     case 'favorites':
       return Boolean(bottle.favorite)
     case 'core-bar':

@@ -58,3 +58,24 @@ describe('matchesFilter', () => {
     expect(matchesFilter(base, 'infinity-ingredients', [], new Set(['other']))).toBe(false)
   })
 })
+
+describe("My Bar's main view", () => {
+  const all = (over: Partial<Bottle>) => matchesFilter({ id: 'x', name: 'X', status: 'open', ...over }, 'all', [], new Set())
+
+  it('leaves out wishlist, finished and empty bottles', () => {
+    expect(all({ status: 'wishlist' })).toBe(false)
+    expect(all({ status: 'finished' })).toBe(false)
+    expect(all({ fillLevel: 'empty' })).toBe(false)
+    expect(all({ fillLevel: 'quarter' })).toBe(true)
+    expect(all({})).toBe(true)
+    expect(all({ status: 'sealed' })).toBe(true)
+    expect(all({ status: 'incoming' })).toBe(true)
+  })
+
+  it('keeps an empty bottle while there is another one of it', () => {
+    const one = { id: 'i1', createdAt: 1, status: 'open' as const, fillLevel: 'empty' as const }
+    expect(all({ fillLevel: 'empty', quantity: 2 })).toBe(true)
+    expect(all({ fillLevel: 'empty', quantity: 2, instances: [one, { id: 'i2', createdAt: 2, status: 'sealed' }] })).toBe(true)
+    expect(all({ fillLevel: 'empty', quantity: 2, instances: [one, { id: 'i2', createdAt: 2, status: 'finished' }] })).toBe(false)
+  })
+})
