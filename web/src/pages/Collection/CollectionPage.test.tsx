@@ -120,7 +120,7 @@ describe('CollectionPage', () => {
     expect(screen.queryByText(/Pappy 15/)).not.toBeInTheDocument()
   })
 
-  it('hides wishlist and finished bottles from All, but still finds them by filter and by search', async () => {
+  it('hides wishlist, incoming and finished bottles from All, but still finds them by filter and by search', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     const finished: Bottle = { id: 'b6', name: 'Old Friend', status: 'finished', createdAt: 6 }
     mockUseUserData.mockReturnValue({
@@ -131,6 +131,7 @@ describe('CollectionPage', () => {
     renderCollection()
     expect(screen.queryByText(/Pappy 15/)).not.toBeInTheDocument()
     expect(screen.queryByText('Old Friend')).not.toBeInTheDocument()
+    expect(screen.queryByText('Elmer T. Lee')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'More Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /^Wishlist/ }))
@@ -328,14 +329,14 @@ describe('CollectionPage', () => {
     await openBarMenu()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Select bottles' }))
     await userEvent.click(screen.getByRole('button', { name: 'Select All' }))
-    expect(screen.getByText('4 selected')).toBeInTheDocument()
+    expect(screen.getByText('3 selected')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete Selected' }))
-    expect(screen.getByText('Delete 4 bottles?')).toBeInTheDocument()
+    expect(screen.getByText('Delete 3 bottles?')).toBeInTheDocument()
     expect(mockDeleteBottles).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }))
-    expect(mockDeleteBottles).toHaveBeenCalledWith(['b1', 'b2', 'b4', 'b5'])
+    expect(mockDeleteBottles).toHaveBeenCalledWith(['b1', 'b2', 'b4'])
   })
 
   it('sorts bottles by name when a sort option is chosen', async () => {

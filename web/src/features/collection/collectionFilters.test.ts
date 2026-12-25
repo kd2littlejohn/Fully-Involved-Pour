@@ -62,14 +62,14 @@ describe('matchesFilter', () => {
 describe("My Bar's main view", () => {
   const all = (over: Partial<Bottle>) => matchesFilter({ id: 'x', name: 'X', status: 'open', ...over }, 'all', [], new Set())
 
-  it('leaves out wishlist, finished and empty bottles', () => {
+  it('leaves out wishlist, incoming, finished and empty bottles', () => {
     expect(all({ status: 'wishlist' })).toBe(false)
     expect(all({ status: 'finished' })).toBe(false)
     expect(all({ fillLevel: 'empty' })).toBe(false)
     expect(all({ fillLevel: 'quarter' })).toBe(true)
     expect(all({})).toBe(true)
     expect(all({ status: 'sealed' })).toBe(true)
-    expect(all({ status: 'incoming' })).toBe(true)
+    expect(all({ status: 'incoming' })).toBe(false)
   })
 
   it('keeps an empty bottle while there is another one of it', () => {

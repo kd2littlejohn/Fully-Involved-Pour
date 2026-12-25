@@ -1,8 +1,8 @@
 ## Unreleased - My Bar shows what's on your bar
 
 Changed
-- **My Bar's All view leaves out wishlist and empty bottles**, and so do its bottle count and rarity chart. Empty means finished, or open with the level set to Empty and no other bottle of it left.
-- They're still under More (Wishlist, Finished, Low Fill), and searching from All still finds them.
+- **My Bar's All view leaves out wishlist, incoming and empty bottles**, and so do its bottle count and rarity chart. Empty means finished, or open with the level set to Empty and no other bottle of it left.
+- They're still under More (Wishlist, Incoming, Finished, Low Fill), and searching from All still finds them.
 
 Release notes: website only. No saved data, Firestore rules or backend changes.
 

@@ -19,12 +19,13 @@ export function needsReplacement(bottle: Pick<Bottle, 'wouldReplace'>): boolean 
   return bottle.wouldReplace === 'yes'
 }
 
-// My Bar's main view ("All"): what's actually on the bar. Wishlist bottles
-// aren't owned yet and empty ones are gone; both keep their own filter.
+// My Bar's main view ("All"): what's actually on the bar. Wishlist and
+// incoming bottles aren't here yet and empty ones are gone; each keeps its
+// own filter.
 // Empty means finished, or open with its level set to Empty and no other
 // bottle of it left.
 export function isOnMyBar(bottle: Pick<Bottle, 'status' | 'fillLevel' | 'quantity' | 'instances'>): boolean {
-  if (bottle.status === 'wishlist' || bottle.status === 'finished') return false
+  if (bottle.status === 'wishlist' || bottle.status === 'incoming' || bottle.status === 'finished') return false
   if (bottle.status !== 'open' || bottle.fillLevel !== 'empty') return true
   if (bottle.instances?.length) {
     return bottle.instances.some((i) => i.status === 'sealed' || (i.status === 'open' && i.fillLevel !== 'empty'))
