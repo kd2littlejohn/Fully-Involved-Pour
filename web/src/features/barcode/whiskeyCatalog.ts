@@ -1,3 +1,4 @@
+import { craftListings } from './craft'
 import type { Bottle } from '../../data/types'
 import snapshot from './iowa-whiskey-2026-12.json?raw'
 import type { BarcodeOption } from './options'
@@ -27,8 +28,23 @@ export function whiskeyOptions(raw: string | null): BarcodeOption[] {
   const code = normalizeBarcode(raw)
   if (code.error !== undefined || code.restricted) return []
   const rows = catalog.records['0' + code.gtin13] ?? []
+  const craft = craftListings.find(r => r.upc && '0' + r.upc === code.gtin13)
+  const notes = craft ? craft.producer + ' · ' + craft.state + ' producer' : null
+  if (!rows.length && craft?.source === 'NC ABC') {
+    return [{
+      key: 'nc:' + code.gtin13, trust: 'nc', origin: 'manual', candidateId: null,
+      bottleId: null, savedByYou: false, notes, sources: [{ url: craft.url, title: 'NC ABC' }],
+      bottle: {
+        name: craft.name, category: craft.type, sizeMl: craft.size,
+        proof: craft.proof, proofVaries: craft.proof === null,
+        distillery: null, ageStatement: null, brand: null, expression: null,
+        releaseKind: null, batch: null, barrel: null, storePick: null, releaseYear: null,
+      },
+    }]
+  }
   return rows.map(([name, category, sizeMl, , proofs, ages], index) => {
-    const proof = proofs.length === 1 ? proofs[0] ?? null : null
+    const exact = craft?.name === name && craft.size === sizeMl ? craft : undefined
+    const proof = exact?.proof === null ? null : proofs.length === 1 ? proofs[0] ?? null : null
     const reference = productFor({ upc: code.gtin13, name, proof: proof ?? undefined, bottleSize: sizeMl ?? undefined }, producerProducts)
     // An open photo is display-only. Never infer a distiller or category from it.
     // The three exact manufacturer matches have better expression names and
@@ -37,7 +53,7 @@ export function whiskeyOptions(raw: string | null): BarcodeOption[] {
     return {
       key: 'iowa:' + code.gtin13 + ':' + index,
       trust: 'iowa', origin: 'manual', candidateId: null, bottleId: null, savedByYou: false,
-      notes: null, sources: [],
+      notes: exact ? notes : null, sources: [],
       bottle: {
         name: reference?.name ?? name,
         category: reference ? (reference.code === '0088004005504' ? 'Rye' : 'Bourbon') : category,

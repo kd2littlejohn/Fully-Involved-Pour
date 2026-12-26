@@ -22,7 +22,7 @@ import type {
   ReleaseKind,
 } from '../../data/repositories/barcode'
 
-export type OptionTrust = 'iowa' | 'verified' | 'yours' | 'google' | 'axe'
+export type OptionTrust = 'nc' | 'iowa' | 'verified' | 'yours' | 'google' | 'axe'
 export type FieldSource = OptionTrust | 'label' | 'you'
 
 export const DRAFT_FIELDS = [
@@ -74,6 +74,7 @@ export const RELEASE_KIND_LABELS: Record<ReleaseKind, string> = {
 }
 
 export const TRUST_LABELS: Record<OptionTrust, string> = {
+  nc: 'NC ABC',
   iowa: 'Iowa catalog',
   verified: 'Verified by FIP',
   yours: 'Saved by you',
@@ -82,6 +83,7 @@ export const TRUST_LABELS: Record<OptionTrust, string> = {
 }
 
 export const SOURCE_LABELS: Record<FieldSource, string> = {
+  nc: 'NC ABC',
   iowa: 'Iowa catalog',
   verified: 'Verified',
   yours: 'Saved by you',

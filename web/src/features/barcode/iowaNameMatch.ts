@@ -40,7 +40,7 @@ interface Entry extends IowaListing {
 // and barrel-program purchases.
 const NOT_A_BOTTLE = /^bp\b|\bbtb\b|buy the barrel|barrel (?:buy|program|select)\b|\bw\/|\bvap\b|\bgift\b|\bminis?\b|\bpacks?\b|\bco-pack\b|\bholiday\b|\bglass(?:es)?\b|\bcalendar\b|\bvariety\b|\bcounter unit\b/i
 
-const PROOF_VARIES = /(?:barrel|cask|batch)[ -](?:proof|strength)|from the barrel|single barrel|private|store pick|\bpick\b|limited|\breleases?\b|\b20\d\d\b/i
+const PROOF_VARIES = /fiddler (?:georgia heartwood|toasted)|(?:barrel|cask|batch)[ -](?:proof|strength)|from the barrel|single barrel|private|store pick|\bpick\b|limited|\breleases?\b|\b20\d\d\b/i
 
 const MAX_CHOICES = 5
 // Past this many, the name is still too general to be worth a list.

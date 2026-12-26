@@ -61,5 +61,14 @@
     "name": "Wild Turkey 101",
     "size": 750,
     "proof": 101
+  },
+  {
+    "code": "0853396007180",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/085/339/600/7180/front_en.3.400.jpg",
+    "sha256": "05e04fcf808a6f58b500b4230ac15a185b8b7e4d6fb7fc8f99c799d43abcfa28",
+    "name": "Kings County Distillery Straight Bourbon Whiskey",
+    "size": 750,
+    "proof": 90
   }
 ]

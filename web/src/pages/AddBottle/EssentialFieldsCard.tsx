@@ -1,3 +1,4 @@
+import { searchCraft, type CraftListing } from '../../features/barcode/craft'
 import { useEffect, useRef, useState } from 'react'
 import { Field, controlClassName } from '../../components/ui/Field'
 import { Combobox } from '../../components/ui/Combobox'
@@ -88,6 +89,29 @@ interface DistilleryBioState {
 }
 
 export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode, catalogSelection, proofVaries = false, onAutoFilled }: EssentialFieldsCardProps) {
+  const craftChosen = useRef(false)
+  const [typing, setTyping] = useState(false)
+  const suggestions = typing && !catalogSelection ? searchCraft(values.name) : []
+
+  function chooseCraft(row: CraftListing) {
+    const next = { ...ownValues(), name: row.name }
+    const filled: AutoFilled = {}
+    if (!next.type.trim() && row.type) next.type = filled.type = row.type
+    if (!next.proof && !proofVaries && row.proof !== null) next.proof = filled.proof = String(row.proof)
+    if (!next.bottleSize && row.size) next.bottleSize = filled.bottleSize = String(row.size)
+    autoFilledRef.current = filled
+    onAutoFilled?.(filled)
+    autoLookupDoneForRef.current = next.name
+    labelOnlyProofRef.current = row.proof === null
+    valuesRef.current = next
+    craftChosen.current = true
+    setTyping(false)
+    setIowa(null)
+    setIowaListing(null)
+    setAiStatus(null)
+    onChange(next)
+  }
+
   const [lookingUp, setLookingUp] = useState(false)
   const [aiStatus, setAiStatus] = useState<string | null>(null)
   const [distilleryBio, setDistilleryBio] = useState<DistilleryBioState | null>(null)
@@ -230,7 +254,7 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
   // looked this one up."
   useEffect(() => {
     const query = values.name.trim()
-    if (catalogSelection || query.length < 3 || lookingUp) return
+    if (catalogSelection || searchCraft(query).length || query.length < 3 || lookingUp) return
     if (autoLookupDoneForRef.current === query) return
     if (!hasBlankTarget(ownValues())) return
     const timer = setTimeout(() => {
@@ -254,11 +278,36 @@ export function EssentialFieldsCard({ values, onChange, nameError, onScanBarcode
           id="ab-name"
           className={controlClassName}
           value={values.name}
-          onChange={(e) => onChange({ name: e.target.value })}
+          onChange={(e) => {
+            setTyping(true)
+            if (craftChosen.current) {
+              craftChosen.current = false
+              onChange({ ...withoutAutoFilled(values, autoFilledRef.current), name: e.target.value })
+              autoFilledRef.current = {}
+              onAutoFilled?.({})
+              labelOnlyProofRef.current = false
+            } else onChange({ name: e.target.value })
+          }}
           placeholder="Eagle Rare 10 Year"
           required
         />
       </Field>
+      {suggestions.length > 0 && (
+        <div role="group" aria-label="Craft bottle matches">
+          <small>Choose your release or keep typing. Check proof on the label.</small>
+          {suggestions.map(row => (
+            <div key={row.name}>
+              <button type="button" className={styles.askAiLink} disabled={lookingUp} onClick={() => chooseCraft(row)}>
+                {row.name}
+              </button>
+              <small>{row.producer} ({row.state}){row.size && ' · ' + row.size + ' mL'}{row.proof && ' · ' + row.proof + ' proof'} · {' '}
+                <a href={row.url} target="_blank" rel="noreferrer">{row.source}</a>
+                {row.source === 'Iowa' && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></>}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
       {nameError ? (
         <p className={styles.fieldError} role="alert">
           {nameError}
