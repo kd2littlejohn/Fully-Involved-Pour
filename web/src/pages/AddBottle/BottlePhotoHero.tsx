@@ -17,6 +17,7 @@ export interface BottlePhotoChange {
 
 interface BottlePhotoHeroProps {
   reference?: { image: string; source: string; credit: string } | undefined
+  originalPreview?: string
   imageUrl?: string
   name?: string
   onImageChange: (change: BottlePhotoChange) => void
@@ -27,8 +28,12 @@ interface BottlePhotoHeroProps {
 
 type Mode = 'scan' | 'camera' | 'library'
 
-export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
+export function BottlePhotoHero({ reference, originalPreview, imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
   const { user } = useAuth()
+  const [failedPreview, setFailedPreview] = useState<string>()
+  const [fullPhoto, setFullPhoto] = useState<string>()
+  const preview = originalPreview && originalPreview !== failedPreview ? originalPreview : undefined
+  const showFull = !!preview && fullPhoto === preview
   const [failedReference, setFailedReference] = useState<string>()
   const [uploading, setUploading] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -50,6 +55,8 @@ export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onSc
   )
 
   async function handleFile(file: File, mode: Mode) {
+    setFullPhoto(undefined)
+    setFailedPreview(undefined)
     lastFileRef.current = file
     lastModeRef.current = mode
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
@@ -138,6 +145,8 @@ export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onSc
   }
 
   function handleRemove() {
+    setFullPhoto(undefined)
+    setFailedPreview(undefined)
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current)
       objectUrlRef.current = null
@@ -151,7 +160,15 @@ export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onSc
   return (
     <div className={styles.hero}>
       <div className={styles.frame}>
-        {imageUrl ? <img className={styles.image} src={imageUrl} alt="" /> : reference && failedReference !== reference.image ? (
+        {imageUrl ? (
+          <img
+            className={styles.image}
+            src={preview ?? imageUrl}
+            style={{ objectFit: showFull ? 'contain' : 'cover' }}
+            onError={preview ? () => setFailedPreview(preview) : undefined}
+            alt=""
+          />
+        ) : reference && failedReference !== reference.image ? (
           <a href={reference.source} target="_blank" rel="noreferrer" style={{ display: 'grid', height: '100%', gridTemplateRows: 'minmax(0,1fr) auto', textAlign: 'center' }}>
             <img className={styles.image} style={{ objectFit: "contain" }} src={reference.image} alt={name} referrerPolicy="no-referrer" onError={() => setFailedReference(reference.image)} />
             <small>{reference.credit} ↗</small>
@@ -178,6 +195,11 @@ export function BottlePhotoHero({ reference, imageUrl, name, onImageChange, onSc
       ) : null}
 
       <div className={styles.actions}>
+        {imageUrl && preview && (
+          <button type="button" className={styles.secondaryAction} onClick={() => setFullPhoto(showFull ? undefined : preview)}>
+            {showFull ? 'Fill frame' : 'Show full photo'}
+          </button>
+        )}
         {imageUrl && lastFileRef.current ? (
           <button type="button" className={styles.primaryAction} onClick={() => void handleScanCurrentPhoto()} disabled={busy}>
             ✨ Scan This Photo for Details
