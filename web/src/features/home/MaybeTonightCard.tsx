@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { Link } from 'react-router-dom'
 import type { MaybeTonightCandidate } from './selectors'
 import { BottlePlaceholder } from '../../components/ui/BottlePlaceholder'
@@ -15,7 +16,7 @@ export function MaybeTonightCard({ candidate }: MaybeTonightCardProps) {
   return (
     <div className={styles.card}>
       <Link to={`/collection/${bottle.id}`} className={styles.media}>
-        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottlePlaceholder name={bottle.name} compact />}
+        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottleReference bottle={bottle} className={styles.image}><BottlePlaceholder name={bottle.name} compact /></BottleReference>}
       </Link>
       <div className={styles.body}>
         <Link to={`/collection/${bottle.id}`} className={styles.name} title={bottle.name}>

@@ -1,3 +1,4 @@
+import { BottleReference } from './BottleReference'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Bottle } from '../../data/types'
@@ -27,7 +28,7 @@ export function BottleListRow({ bottle, selectable = false, selected = false, on
         </span>
       ) : null}
       <div className={styles.imageWrap}>
-        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottlePlaceholder compact name={bottle.name} />}
+        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottleReference bottle={bottle} className={styles.image}><BottlePlaceholder compact name={bottle.name} /></BottleReference>}
       </div>
 
       <div className={styles.info}>

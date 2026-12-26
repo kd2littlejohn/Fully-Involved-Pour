@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -47,7 +48,7 @@ export function WhatShouldIPourCard({ uid, bottles, pours, onPickChange }: WhatS
               {bottlePhotoUrl(result.bottle) ? (
                 <img className={styles.image} src={bottlePhotoUrl(result.bottle)} alt="" />
               ) : (
-                <BottlePlaceholder name={result.bottle.name} />
+                <BottleReference bottle={result.bottle} className={styles.image}><BottlePlaceholder name={result.bottle.name} /></BottleReference>
               )}
             </Link>
             <div className={styles.info}>

@@ -108,3 +108,17 @@ describe('PourStoryCard', () => {
     expect(screen.queryByText('Bottle Kill')).not.toBeInTheDocument()
   })
 })
+
+it('keeps the verified bottle linked to its story and prioritizes personal and story photos', async () => {
+  const scanned = { ...bottle, name: 'E.H. Taylor, Jr. Straight Rye', proof: 100, bottleSize: 750, upc: '088004005504' }
+  const personal = { ...scanned, imageUrl: '/personal.jpg' }
+  const { container, rerender } = render(<PourStoryCard pour={pour} bottle={scanned} />)
+  expect(screen.getByRole('img', { name: /Buffalo Trace reference/ })).toBeInTheDocument()
+  rerender(<PourStoryCard pour={pour} bottle={personal} />)
+  expect(container.querySelector('img')).toHaveAttribute('src', '/personal.jpg')
+  rerender(<PourStoryCard pour={{ ...pour, photoUrl: '/story.jpg' }} bottle={personal} />)
+  expect(container.querySelector('img')).toHaveAttribute('src', '/story.jpg')
+  rerender(<PourStoryCard pour={pour} bottle={scanned} />)
+  await userEvent.click(screen.getByRole('button', { name: /Great catch-up/ }))
+  expect(screen.getByRole('link', { name: /Buffalo Trace reference/ })).toBeInTheDocument()
+})

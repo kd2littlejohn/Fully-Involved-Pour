@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Bottle } from '../../data/types'
@@ -130,7 +131,7 @@ export function LegacyBottleCard({ bottles }: { bottles: Bottle[] }) {
           {photo ? (
             <img className={styles.photo} src={photo} alt="" loading="lazy" decoding="async" />
           ) : (
-            <BottlePlaceholder name={bottle.name} compact />
+            <BottleReference bottle={bottle} className={styles.photo}><BottlePlaceholder name={bottle.name} compact /></BottleReference>
           )}
         </Link>
 

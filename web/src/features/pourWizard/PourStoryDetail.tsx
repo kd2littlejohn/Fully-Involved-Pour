@@ -1,3 +1,5 @@
+import { bottlePhotoUrl } from '../photoUpload/bottlePhotoUrl'
+import { BottleReference } from '../../components/domain/BottleReference'
 import { useState, type ReactNode } from 'react'
 import type { Bottle, Pour } from '../../data/types'
 import { parseDisplayDate } from '../../data/localDate'
@@ -41,6 +43,8 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
     onClose()
   }
 
+  const storyPhoto = pour.memoryPhoto?.url || pour.photoUrl
+  const personal = bottlePhotoUrl(bottle)
   const rating = ratingOf(pour)
   const tier = rating === undefined ? undefined : fipTier(rating)
   const buyAgainLabel = BUY_AGAIN_OPTIONS.find((o) => o.value === pour.buyAgain)?.label
@@ -157,11 +161,11 @@ export function PourStoryDetail({ pour, bottle, onClose }: PourStoryDetailProps)
 
       {servingLine ? <p className={`${styles.section} ${styles.serving}`}>{servingLine}</p> : null}
 
-      {pour.memoryPhoto?.url ? (
+      {storyPhoto || personal ? (
         <div className={styles.section}>
-          <img className={styles.memoryPhoto} src={pour.memoryPhoto.url} alt="" />
+          <img className={styles.memoryPhoto} src={storyPhoto || personal} alt="" style={storyPhoto ? undefined : { objectFit: 'contain' }} />
         </div>
-      ) : null}
+      ) : <BottleReference bottle={bottle} className={styles.memoryPhoto} showSource />}
 
       {pouredWith.length > 0 ? (
         <Extra title="Poured With">

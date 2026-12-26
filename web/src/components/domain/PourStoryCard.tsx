@@ -1,3 +1,4 @@
+import { BottleReference } from './BottleReference'
 import { useState } from 'react'
 import type { Bottle, Pour } from '../../data/types'
 import { parseDisplayDate } from '../../data/localDate'
@@ -34,9 +35,9 @@ export function PourStoryCard({ pour, bottle, variant = 'standard', reason }: Po
   // whole bottle in frame instead of cropping the neck or base. The richer
   // wizard-captured memoryPhoto takes priority over Quick Pour's simpler
   // photoUrl when both somehow exist.
-  const photoUrl = pour.memoryPhoto?.url ?? pour.photoUrl
+  const photoUrl = pour.memoryPhoto?.url || pour.photoUrl
   const isLifestylePhoto = Boolean(photoUrl)
-  const fallbackImage = photoUrl ?? bottlePhotoUrl(bottle)
+  const fallbackImage = photoUrl || bottlePhotoUrl(bottle)
   const featured = variant === 'featured'
 
   async function toggleFeatured() {
@@ -67,7 +68,7 @@ export function PourStoryCard({ pour, bottle, variant = 'standard', reason }: Po
                 alt=""
               />
             ) : (
-              <BottlePlaceholder name={bottle.name} compact />
+              <BottleReference bottle={bottle} className={`${styles.photo} ${styles.photoContain}`}><BottlePlaceholder name={bottle.name} compact /></BottleReference>
             )}
             {featured && reason ? <span className={styles.badge}>{FEATURE_REASON_LABEL[reason]}</span> : null}
           </div>
