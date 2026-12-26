@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { Link } from 'react-router-dom'
 import type { OpenBottleSummary } from './selectors'
 import { BottlePlaceholder } from '../../components/ui/BottlePlaceholder'
@@ -23,7 +24,7 @@ export function OpenBottleCard({ summary }: OpenBottleCardProps) {
   return (
     <Link to={`/collection/${bottle.id}`} className={styles.card}>
       <div className={styles.media}>
-        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottlePlaceholder name={bottle.name} compact />}
+        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottleReference bottle={bottle} className={styles.image}><BottlePlaceholder name={bottle.name} compact /></BottleReference>}
       </div>
       <div className={styles.body}>
         <div className={styles.name} title={bottle.name}>

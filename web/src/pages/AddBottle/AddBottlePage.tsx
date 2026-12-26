@@ -469,12 +469,12 @@ export function AddBottlePage() {
               </p>
             ) : null}
             <BottlePhotoHero
-              reference={barcode?.printedBarcode ? productFor({
-                upc: barcode.printedBarcode, name: essential.name,
+              reference={productFor({
+                upc: barcode?.printedBarcode ?? existingBottle?.upc, name: essential.name,
                 proof: Number(essential.proof), bottleSize: Number(essential.bottleSize),
-              }) : undefined}
+              })}
               originalPreview={photo.imageProcessingStatus === 'failed' ? photo.originalImageUrl : undefined}
-              imageUrl={photo.imageUrl} name={essential.name} onImageChange={setPhoto} onScanResult={handleScanResult} autoScanFile={labelPhoto} />
+              imageUrl={photo.imageUrl || photo.originalImageUrl} name={essential.name} onImageChange={setPhoto} onScanResult={handleScanResult} autoScanFile={labelPhoto} />
 
             <div className={styles.cards}>
               <EssentialFieldsCard

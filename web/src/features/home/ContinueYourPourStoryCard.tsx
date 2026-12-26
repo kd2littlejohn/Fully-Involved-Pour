@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { Link } from 'react-router-dom'
 import type { Bottle, Pour } from '../../data/types'
 import { getPoursForBottle } from '../bottleDetails/selectors'
@@ -26,7 +27,7 @@ export function ContinueYourPourStoryCard({ bottle, pours }: ContinueYourPourSto
   return (
     <div className={styles.card}>
       <Link to={`/collection/${bottle.id}`} className={styles.media} aria-label={`View ${bottle.name}`}>
-        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottlePlaceholder name={bottle.name} compact />}
+        {bottlePhotoUrl(bottle) ? <img className={styles.image} src={bottlePhotoUrl(bottle)} alt="" /> : <BottleReference bottle={bottle} className={styles.image}><BottlePlaceholder name={bottle.name} compact /></BottleReference>}
       </Link>
       <div className={styles.body}>
         <Link to={`/collection/${bottle.id}`} className={styles.name}>

@@ -1,3 +1,4 @@
+import { BottleReference } from './BottleReference'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Bottle } from '../../data/types'
@@ -89,7 +90,7 @@ export function BottleCard({ bottle, selectable = false, selected = false, onTog
             <img className={styles.image} src={photoUrl} alt="" loading="lazy" decoding="async" />
           </>
         ) : (
-          <BottlePlaceholder name={bottle.name} compact />
+          <BottleReference bottle={bottle} className={styles.image}><BottlePlaceholder name={bottle.name} compact /></BottleReference>
         )}
       </div>
       <div className={styles.titleBlock}>

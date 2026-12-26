@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -525,4 +525,40 @@ it('lets a count-only entry change quantity with cancel, failure and retry', asy
   await tap('Save quantity')
   expect(mockQuantity).toHaveBeenLastCalledWith(bottle, expect.objectContaining({ target: 2 }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+describe('saved barcode reference', () => {
+  const scanned: Bottle = {
+    ...eagleRare, name: 'E.H. Taylor, Jr. Straight Rye', proof: 100,
+    bottleSize: 750, upc: '00088004005504',
+  }
+
+  it('shows a credited reference on reopen and links the producer in the viewer', async () => {
+    mockSignedInWith([scanned])
+    renderPage('b1')
+    const view = screen.getByRole('button', { name: 'View photo' })
+    const image = within(view).getByRole('img', { name: /Buffalo Trace reference/ })
+    expect(image).toHaveAttribute('referrerpolicy', 'no-referrer')
+    await userEvent.click(view)
+    expect(screen.getByRole('link', { name: /Buffalo Trace reference/ }))
+      .toHaveAttribute('href', expect.stringContaining('https://www.buffalotracedistillery.com/'))
+  })
+
+  it('restores the placeholder on image failure', () => {
+    mockSignedInWith([scanned])
+    renderPage('b1')
+    const view = screen.getByRole('button', { name: 'View photo' })
+    fireEvent.error(within(view).getByRole('img', { name: /Buffalo Trace reference/ }))
+    expect(view.querySelector('img')).toBeNull()
+    expect(view.firstElementChild).toBeTruthy()
+  })
+
+  it.each([
+    { name: scanned.name + ' Single Barrel' }, { proof: 101 },
+    { bottleSize: 375 }, { upc: '06647988' }, { upc: undefined },
+  ])('does not guess a reference for %o', change => {
+    mockSignedInWith([{ ...scanned, ...change }])
+    renderPage('b1')
+    expect(screen.queryByRole('img', { name: /reference/i })).toBeNull()
+  })
 })

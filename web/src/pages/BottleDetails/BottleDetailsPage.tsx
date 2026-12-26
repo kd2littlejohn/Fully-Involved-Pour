@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/layout/PageHeader'
@@ -345,9 +346,9 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
             {photoUrl ? (
               <img className={styles.photo} src={photoUrl} alt="" />
             ) : (
-              <span className={styles.photoPlaceholder}>
+              <BottleReference bottle={bottle} className={styles.photo}><span className={styles.photoPlaceholder}>
                 <BottlePlaceholder name={bottle.name} />
-              </span>
+              </span></BottleReference>
             )}
           </button>
 

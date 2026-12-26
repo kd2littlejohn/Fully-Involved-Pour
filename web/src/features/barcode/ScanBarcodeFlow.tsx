@@ -531,7 +531,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
                 onError={(event) => { event.currentTarget.hidden = true }} />
               <a href={product.source} target="_blank" rel="noreferrer">{product.credit}</a>
               <Button onClick={() => choose(pictured)}>Use this bottle</Button>
-              <p>Review the details, then add your own photo in the bottle form.</p>
+              <p>Confirm the details to use this reference photo. You can add your own instead.</p>
             </section>
           ) : null}
           {(busy !== 'catalog' || options.length > 0) && busy !== 'google' ? (

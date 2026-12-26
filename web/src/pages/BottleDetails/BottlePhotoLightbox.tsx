@@ -1,3 +1,4 @@
+import { BottleReference } from '../../components/domain/BottleReference'
 import { useState, type ChangeEvent } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { BottlePlaceholder } from '../../components/ui/BottlePlaceholder'
@@ -55,9 +56,9 @@ export function BottlePhotoLightbox({ bottle, onClose }: BottlePhotoLightboxProp
         {displayedUrl ? (
           <img className={styles.image} src={displayedUrl} alt="" />
         ) : (
-          <div className={styles.placeholderFrame}>
+          <BottleReference bottle={bottle} className={styles.image} showSource><div className={styles.placeholderFrame}>
             <BottlePlaceholder name={bottle.name} />
-          </div>
+          </div></BottleReference>
         )}
         {uploading ? (
           <div className={styles.overlay}>
