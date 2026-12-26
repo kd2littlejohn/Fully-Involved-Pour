@@ -467,3 +467,16 @@ describe('ScanBarcodeFlow', () => {
     })
   })
 })
+
+it('offers the NC listing for Fiddler Chin Music Toasted for review', async () => {
+  mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
+  const p = props()
+  render(<ScanBarcodeFlow {...p} />)
+  await scan('851748007505')
+  expect(await screen.findByRole('link', { name: 'NC ABC' })).toHaveAttribute('href', 'https://abc2.nc.gov/Pricing/ViewItemDetails/156347')
+  await userEvent.click(screen.getByRole('button', { name: /Fiddler Chin Music Toasted/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Add to My Bar' }))
+  expect(p.onUse).toHaveBeenCalledWith(expect.objectContaining({
+    catalogSelection: true, bottle: expect.objectContaining({ name: 'Fiddler Chin Music Toasted', proof: 100, sizeMl: 750 }),
+  }))
+})

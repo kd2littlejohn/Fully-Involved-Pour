@@ -7,6 +7,16 @@ import type { DistillerySeed } from '../types'
 // OF THE DISTILLERY ITSELF, never a brand bottled there. Brands stay out
 // of this dataset entirely; see the module comment in ../types.ts.
 export const US_DISTILLERY_SEEDS: DistillerySeed[] = [
+  // https://www.aswdistillery.com/asw-locations
+  { name: 'ASW Distillery', aliases: ['ASW'], city: 'Atlanta', stateProvince: 'Georgia', country: 'United States', verified: true },
+  // https://oldnickwhiskey.com/contact-us/
+  { name: 'The Old Nick Williams Co.', aliases: ['Old Nick Williams'], city: 'Lewisville', stateProvince: 'North Carolina', country: 'United States', verified: true },
+  // https://oakloredistilling.com/contact/
+  { name: 'Oaklore Distilling Co.', aliases: ['Oaklore'], city: 'Matthews', stateProvince: 'North Carolina', country: 'United States', verified: true },
+  // https://olderaleighdistillery.com/
+  { name: 'Olde Raleigh Distillery', aliases: ['Olde Raleigh'], city: 'Zebulon', stateProvince: 'North Carolina', country: 'United States', verified: true },
+  // https://weldonmills.com/visit-us/
+  { name: 'Weldon Mills Distillery', aliases: ['Weldon Mills'], city: 'Weldon', stateProvince: 'North Carolina', country: 'United States', verified: true },
   // --- Kentucky heritage / major ---------------------------------------
   {
     name: 'Buffalo Trace Distillery',

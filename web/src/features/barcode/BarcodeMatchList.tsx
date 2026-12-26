@@ -91,7 +91,7 @@ export function BarcodeMatchList({
                   </span>
                   {option.notes ? <span className={styles.optionDetail}>{option.notes}</span> : null}
                 </button>
-                {(option.trust === 'axe' || option.trust === 'google') && option.sources.length > 0 ? (
+                {(option.trust === 'nc' || option.trust === 'axe' || option.trust === 'google') && option.sources.length > 0 ? (
                   <p className={styles.sources}>
                     Sources:{' '}
                     {option.sources.map((source, i) => (

@@ -370,7 +370,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
       printedBarcode: decoded ? decoded.raw.replace(/\D/g, '').replace(/^0(?=\d{13}$)/, '') : null,
       origin: selected?.origin ?? (labelScan ? 'axe-label' : 'manual'),
       candidateId: selected?.candidateId ?? null,
-      ...(selected?.trust === 'iowa' ? { catalogSelection: true } : {}),
+      ...(selected?.trust === 'nc' || selected?.trust === 'iowa' ? { catalogSelection: true } : {}),
       submitForReview: submitForReview && selected?.origin !== 'google',
     })
   }
@@ -513,7 +513,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
               {error}
             </p>
           ) : null}
-          {local.length > 0 && (
+          {local.some(o => o.trust === 'iowa') && (
             <p className={styles.hint}>
               <a href={catalog.source} target="_blank" rel="noreferrer">{catalog.publisher}</a>
               {' · '}Filtered whiskey listings · {catalog.reportAsOf} · <a href={catalog.license} target="_blank" rel="noreferrer">CC BY 4.0</a>
@@ -558,7 +558,9 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           <h2 className={styles.heading}>Check the details</h2>
           <p className={styles.hint}>
             {selected
-              ? selected.trust === 'iowa'
+              ? selected.trust === 'nc'
+                ? 'NC ABC listing. Check the exact release against your bottle.'
+                : selected.trust === 'iowa'
                 ? 'Iowa catalog listing. Check the exact release against your bottle.'
                 : selected.trust === 'verified'
                   ? 'From FIP’s verified catalog.'

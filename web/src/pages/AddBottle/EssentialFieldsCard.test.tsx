@@ -361,3 +361,17 @@ describe('EssentialFieldsCard', () => {
     })
   })
 })
+
+it('selects a producer listing without AI and keeps manual proof', async () => {
+  function Form() {
+    const [values, set] = useState({ ...baseValues, proof: '95' })
+    return <EssentialFieldsCard values={values} onChange={patch => set(v => ({ ...v, ...patch }))} />
+  }
+  render(<Form />)
+  await userEvent.type(screen.getByPlaceholderText('Eagle Rare 10 Year'), 'short barrel')
+  await userEvent.click(screen.getByRole('button', { name: 'Shortbarrel Four Grain Bourbon' }))
+  expect(screen.getByDisplayValue('Shortbarrel Four Grain Bourbon')).toBeInTheDocument()
+  expect(screen.getByDisplayValue('95')).toBeInTheDocument()
+  expect(screen.getByDisplayValue('750')).toBeInTheDocument()
+  expect(mockLookup).not.toHaveBeenCalled()
+})
