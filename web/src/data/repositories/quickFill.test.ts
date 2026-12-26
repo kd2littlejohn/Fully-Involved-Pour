@@ -106,7 +106,8 @@ it('rejects non-owners, guests, invalid quantities, changed groups and linked or
     bottles = [{ ...group, instances: [group.instances![0]!, { ...group.instances![1]!, ...patch }] }]
     await expect(saveQuantity('test', group, correction)).rejects.toThrow()
   }
-  expect(() => changeQuantity({ bottles: [group], pours: [{ id: 'p', bottleId: 'one', date: '2026-01-01', bottleInstanceId: 'extra-2' }] }, group, correction)).toThrow()
+  expect(() => changeQuantity({ bottles: [group], pours: [{ id: 'p', bottleId: 'one', date: '2026-01-01', bottleInstanceId: 'extra-2',
+    fip: { nose: 2, palate: 2, finish: 1, complexity: 1, value: 1, total: 7, noseAromas: [], palateFlavors: [] } }] }, group, correction)).toThrow()
   expect(() => changeQuantity({ bottles: [group], infinityBottles: [{
     id: 'blend', name: 'Test', archived: true, createdAt: 1,
     batches: [{ id: 'batch', status: 'complete', startedAt: 1, tastings: [], additions: [{ id: 'a', bottleName: 'Test', amountMl: 15, date: '2026-01-01', createdAt: 2, sourceBottleInstanceId: 'extra-2' }] }],
