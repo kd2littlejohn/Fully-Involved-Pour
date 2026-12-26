@@ -11,6 +11,8 @@ import { FillLevelBar } from '../../components/ui/FillLevelBar'
 import { Tabs, TabPanel } from '../../components/ui/Tabs'
 import { OverflowMenu, type OverflowMenuItem } from '../../components/ui/OverflowMenu'
 import { ChangeBottleStatusModal } from '../../components/domain/ChangeBottleStatusModal'
+import { QuantityModal } from './QuantityModal'
+import { canAdjust, quantityOf } from '../../features/bottleDetails/quantity'
 import { canSetFill } from '../../features/bottleDetails/quickFill'
 import { FillLevelModal } from '../../components/domain/FillLevelModal'
 import { useAuth } from '../../hooks/useAuth'
@@ -173,6 +175,7 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
   const [deleting, setDeleting] = useState(false)
   const [showPhotoLightbox, setShowPhotoLightbox] = useState(false)
   const [showStatusModal, setShowStatusModal] = useState(false)
+  const [showQuantity, setShowQuantity] = useState(false)
   const [showFillLevelModal, setShowFillLevelModal] = useState(false)
   const [showBottleKillCelebration, setShowBottleKillCelebration] = useState(false)
   const [showRecommendModal, setShowRecommendModal] = useState(false)
@@ -368,7 +371,7 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
             ) : null}
 
             <div className={styles.badges}>
-              {multiInstance ? (
+              {multiInstance && canAdjust(bottle) ? null : multiInstance ? (
                 <span className={styles.statusPill}>
                   <span className={styles.statusDot} style={{ background: STATUS_DOT_COLOR[bottle.status] }} aria-hidden="true" />
                   {bottle.instances!.length} bottles
@@ -384,6 +387,12 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
                   aria-haspopup="dialog" onClick={() => setShowFillLevelModal(true)}>
                   {bottle.status === 'open' && fillPercent != null ? `Fill · ${fillPercent}%` : 'Set fill'}
                   <span aria-hidden="true">⌄</span>
+                </button>
+              ) : null}
+              {canAdjust(bottle) ? (
+                <button type="button" className={styles.statusPill} style={{ minHeight: 44 }}
+                  aria-haspopup="dialog" onClick={() => setShowQuantity(true)}>
+                  Quantity · {quantityOf(bottle)} <span aria-hidden="true">⌄</span>
                 </button>
               ) : null}
               <RarityBadge bottle={bottle} />
@@ -515,6 +524,9 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
         />
       ) : null}
 
+      {showQuantity && canAdjust(bottle) ? (
+        <QuantityModal key={bottle.id} bottle={bottle} onClose={() => setShowQuantity(false)} />
+      ) : null}
       {showFillLevelModal && canSetFill(bottle) ? (
         <FillLevelModal key={bottle.id} bottle={bottle} onConfirm={updateFill} onClose={() => setShowFillLevelModal(false)} />
       ) : null}

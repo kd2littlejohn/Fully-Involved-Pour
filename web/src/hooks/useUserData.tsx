@@ -5,7 +5,8 @@ import { auth } from '../data/firebase'
 import type { EventGraduation } from '../features/party/graduation'
 import { applyFill } from '../features/bottleDetails/quickFill'
 import type { FillLevel } from '../data/types'
-import { saveBottleFill, EMPTY_USER_DOC, fetchUserDoc, saveUserDoc, updatePoursInTransaction } from '../data/repositories/userDoc'
+import { changeQuantity, type QuantityChange } from '../features/bottleDetails/quantity'
+import { saveQuantity, saveBottleFill, EMPTY_USER_DOC, fetchUserDoc, saveUserDoc, updatePoursInTransaction } from '../data/repositories/userDoc'
 import { claimUsername as claimUsernameRepo } from '../data/repositories/username'
 import { ensureSearchableProfile, fetchProfile, saveProfile as saveProfileRepo } from '../data/repositories/profile'
 import { syncSharedCollection } from '../data/repositories/sharedCollections'
@@ -70,6 +71,7 @@ interface UserDataState {
   loading: boolean
   signedIn: boolean
   addBottle: (input: NewBottleInput) => Promise<string | undefined>
+  updateQuantity: (expected: Bottle, change: QuantityChange) => Promise<void>
   updateFill: (expected: Bottle, level: FillLevel) => Promise<void>
   updateBottle: (bottleId: string, patch: BottlePatch) => Promise<void>
   changeLegacyBottle: (fromBottleId: string, toBottleId: string, patch?: BottlePatch) => Promise<void>
@@ -123,6 +125,7 @@ const UserDataContext = createContext<UserDataState>({
   loading: true,
   signedIn: false,
   addBottle: async () => {},
+  updateQuantity: async () => { throw new Error('Sign in again') },
   updateFill: async () => { throw new Error('Sign in again') },
   updateBottle: async () => {},
   changeLegacyBottle: async () => {},
@@ -358,6 +361,19 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     },
     [user, userDoc, mockMode],
   )
+
+  const updateQuantity = useCallback(async (expected: Bottle, change: QuantityChange) => {
+    if (!user || user.isAnonymous) throw new Error('Sign in again')
+    const before = userDocRef.current
+    const saved = mockMode ? changeQuantity(before, expected, change) : await saveQuantity(user.uid, expected, change)
+    if (!mockMode && (auth.currentUser?.uid !== user.uid || previousUidRef.current !== user.uid)) return
+    const latest = userDocRef.current
+    const bottles = latest.bottles === before.bottles ? saved : changeQuantity(latest, expected, change)
+    const next = { ...latest, bottles }
+    userDocRef.current = next
+    setUserDoc(next)
+    if (!mockMode) writeCachedUserDoc(user.uid, next)
+  }, [user, mockMode])
 
   const updateFill = useCallback(async (expected: Bottle, level: FillLevel) => {
     if (!user || user.isAnonymous) throw new Error('Sign in again')
@@ -1276,6 +1292,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       loading: authLoading || dataLoading,
       signedIn: Boolean(user),
       addBottle,
+      updateQuantity,
       updateFill,
       updateBottle,
       changeLegacyBottle,
@@ -1327,6 +1344,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       dataLoading,
       user,
       addBottle,
+      updateQuantity,
       updateFill,
       updateBottle,
       changeLegacyBottle,

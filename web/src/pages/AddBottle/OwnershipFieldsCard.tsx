@@ -95,7 +95,7 @@ export function OwnershipFieldsCard({ values, onChange, bottleContext, multiInst
           {multiInstance ? (
             <p className={styles.conditionalNote}>
               This bottle has multiple physical instances — status, price, store, and dates are set per bottle from Bottle
-              Details, not here.
+              Details, not here. Tap Quantity on Bottle Details to adjust the count.
             </p>
           ) : null}
 

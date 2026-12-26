@@ -78,6 +78,7 @@ const pour: Pour = {
   fip: { nose: 2, palate: 3, finish: 1.6, complexity: 0.8, value: 0.8, total: 8.2, noseAromas: [], palateFlavors: [] },
 }
 
+const mockQuantity = vi.fn()
 const mockFill = vi.fn().mockResolvedValue(undefined)
 const mockDeleteBottle = vi.fn().mockResolvedValue(undefined)
 const mockUpdateBottle = vi.fn().mockResolvedValue(undefined)
@@ -89,6 +90,7 @@ function mockSignedInWith(bottles: Bottle[], pours: Pour[] = []) {
     loading: false,
     signedIn: true,
     addBottle: vi.fn(),
+    updateQuantity: mockQuantity,
     updateFill: mockFill,
     updateBottle: mockUpdateBottle,
     deleteBottle: mockDeleteBottle,
@@ -502,5 +504,25 @@ it('stages a sealed fill, cancels without writing, and allows retry after a fail
   expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save')
   await tap('Save fill')
   expect(mockFill).toHaveBeenLastCalledWith(wellerSpecial, 'half')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('lets a count-only entry change quantity with cancel, failure and retry', async () => {
+  mockQuantity.mockClear()
+  const bottle = { ...eagleRare, quantity: 3 }
+  mockSignedInWith([bottle])
+  renderPage('b1')
+  const tap = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  await tap('Quantity · 3')
+  await tap('Increase quantity')
+  await tap('Cancel')
+  expect(mockQuantity).not.toHaveBeenCalled()
+  await tap('Quantity · 3')
+  await tap('Decrease quantity')
+  mockQuantity.mockRejectedValueOnce(new Error('offline'))
+  await tap('Save quantity')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save quantity')
+  await tap('Save quantity')
+  expect(mockQuantity).toHaveBeenLastCalledWith(bottle, expect.objectContaining({ target: 2 }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
