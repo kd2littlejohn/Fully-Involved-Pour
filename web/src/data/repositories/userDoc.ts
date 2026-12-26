@@ -1,6 +1,7 @@
 import { doc, getDoc, runTransaction, setDoc } from 'firebase/firestore'
-import { db } from '../firebase'
-import type { Pour, UserDoc } from '../types'
+import { applyFill } from '../../features/bottleDetails/quickFill'
+import { auth, db } from '../firebase'
+import type { Bottle, FillLevel, Pour, UserDoc } from '../types'
 import { requestAxeInsightsSync } from './axeInsights'
 
 export const EMPTY_USER_DOC: UserDoc = {
@@ -53,4 +54,18 @@ export async function updatePoursInTransaction(uid: string, edit: (pours: Pour[]
     return next !== undefined
   })
   if (wrote) requestAxeInsightsSync(uid, 'data-changed')
+}
+
+// Read and patch only this owner's bottles. Never create a missing document.
+export async function saveBottleFill(uid: string, expected: Bottle, level: FillLevel): Promise<Bottle[]> {
+  const ref = userDocRef(uid)
+  const bottles = await runTransaction(db, async tx => {
+    if (!auth.currentUser || auth.currentUser.isAnonymous || auth.currentUser.uid !== uid) throw new Error('Sign in again')
+    const data = (await tx.get(ref)).data() as Partial<UserDoc> | undefined
+    const next = applyFill(data?.bottles ?? [], expected, level)
+    tx.update(ref, { bottles: next, updatedAt: Date.now() })
+    return next
+  })
+  requestAxeInsightsSync(uid, 'data-changed')
+  return bottles
 }
