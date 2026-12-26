@@ -1,7 +1,9 @@
 import type { Bottle } from '../../data/types'
 import { normalizeBarcode } from './gtin'
+import openPhotos from './openPhotos.json'
 
-export const products = [
+// Only the original three producer records supply catalog corrections.
+export const producerProducts = [
   {
     code: '0088004005504', name: 'E.H. Taylor, Jr. Straight Rye', proof: 100, size: 750,
     aliases: ['EH Taylor Straight Rye Whiskey'],
@@ -25,6 +27,18 @@ export const products = [
   },
 ]
 
+export const products = [
+  ...producerProducts,
+  ...openPhotos.map(({ code, name, size, proof, author, sha256 }) => ({
+    code, name, size, proof,
+    aliases: name === 'Makers Mark' ? ["Maker's Mark"] :
+      name === 'Jack Daniels Old #7 Black Label' ? ["Jack Daniel's Old No. 7"] : [],
+    image: '/bottle-photos/' + sha256 + '.jpg',
+    source: '/bottle-photos/credits.html#p' + code,
+    credit: author + ' · Open Food Facts · CC BY-SA 3.0',
+  })),
+]
+
 function retailCode(value: string) {
   const normalized = normalizeBarcode(value)
   return normalized.error === undefined && !normalized.restricted ? normalized.gtin13 : undefined
@@ -34,9 +48,9 @@ const key = (name: string) => name.trim().toLowerCase().replace(/[.,\s]/g, '')
 type Label = Pick<Bottle, 'name' | 'proof' | 'bottleSize' | 'upc'>
 
 // Never infer an image from the name alone or after a conflicting edit.
-export function productFor(bottle: Label) {
+export function productFor(bottle: Label, candidates = products) {
   const code = bottle.upc ? retailCode(bottle.upc) : undefined
-  return products.find(p =>
+  return candidates.find(p =>
     code === p.code && bottle.bottleSize === p.size &&
     bottle.proof === p.proof &&
     [p.name, ...p.aliases].some(n => key(n) === key(bottle.name)))
