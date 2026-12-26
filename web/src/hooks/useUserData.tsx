@@ -3,7 +3,9 @@ import { updateProfile as updateAuthProfile } from 'firebase/auth'
 import { useAuth } from './useAuth'
 import { auth } from '../data/firebase'
 import type { EventGraduation } from '../features/party/graduation'
-import { EMPTY_USER_DOC, fetchUserDoc, saveUserDoc, updatePoursInTransaction } from '../data/repositories/userDoc'
+import { applyFill } from '../features/bottleDetails/quickFill'
+import type { FillLevel } from '../data/types'
+import { saveBottleFill, EMPTY_USER_DOC, fetchUserDoc, saveUserDoc, updatePoursInTransaction } from '../data/repositories/userDoc'
 import { claimUsername as claimUsernameRepo } from '../data/repositories/username'
 import { ensureSearchableProfile, fetchProfile, saveProfile as saveProfileRepo } from '../data/repositories/profile'
 import { syncSharedCollection } from '../data/repositories/sharedCollections'
@@ -68,6 +70,7 @@ interface UserDataState {
   loading: boolean
   signedIn: boolean
   addBottle: (input: NewBottleInput) => Promise<string | undefined>
+  updateFill: (expected: Bottle, level: FillLevel) => Promise<void>
   updateBottle: (bottleId: string, patch: BottlePatch) => Promise<void>
   changeLegacyBottle: (fromBottleId: string, toBottleId: string, patch?: BottlePatch) => Promise<void>
   saveSavedTastings: (entries: SavedTasting[]) => Promise<void>
@@ -120,6 +123,7 @@ const UserDataContext = createContext<UserDataState>({
   loading: true,
   signedIn: false,
   addBottle: async () => {},
+  updateFill: async () => { throw new Error('Sign in again') },
   updateBottle: async () => {},
   changeLegacyBottle: async () => {},
   saveSavedTastings: async () => {},
@@ -354,6 +358,20 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     },
     [user, userDoc, mockMode],
   )
+
+  const updateFill = useCallback(async (expected: Bottle, level: FillLevel) => {
+    if (!user || user.isAnonymous) throw new Error('Sign in again')
+    const before = userDocRef.current.bottles
+    const saved = mockMode ? applyFill(before, expected, level) : await saveBottleFill(user.uid, expected, level)
+    if (!mockMode && (auth.currentUser?.uid !== user.uid || previousUidRef.current !== user.uid)) return
+    const current = userDocRef.current
+    // Keep any unrelated local updates made while the transaction was pending.
+    const bottles = current.bottles === before ? saved : applyFill(current.bottles, expected, level)
+    const next = { ...current, bottles }
+    userDocRef.current = next
+    setUserDoc(next)
+    if (!mockMode) writeCachedUserDoc(user.uid, next)
+  }, [user, mockMode])
 
   const updateBottle = useCallback(
     async (bottleId: string, patch: BottlePatch) => {
@@ -1258,6 +1276,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       loading: authLoading || dataLoading,
       signedIn: Boolean(user),
       addBottle,
+      updateFill,
       updateBottle,
       changeLegacyBottle,
       saveSavedTastings,
@@ -1308,6 +1327,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       dataLoading,
       user,
       addBottle,
+      updateFill,
       updateBottle,
       changeLegacyBottle,
       saveSavedTastings,

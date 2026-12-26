@@ -78,6 +78,7 @@ const pour: Pour = {
   fip: { nose: 2, palate: 3, finish: 1.6, complexity: 0.8, value: 0.8, total: 8.2, noseAromas: [], palateFlavors: [] },
 }
 
+const mockFill = vi.fn().mockResolvedValue(undefined)
 const mockDeleteBottle = vi.fn().mockResolvedValue(undefined)
 const mockUpdateBottle = vi.fn().mockResolvedValue(undefined)
 
@@ -88,6 +89,7 @@ function mockSignedInWith(bottles: Bottle[], pours: Pour[] = []) {
     loading: false,
     signedIn: true,
     addBottle: vi.fn(),
+    updateFill: mockFill,
     updateBottle: mockUpdateBottle,
     deleteBottle: mockDeleteBottle,
   })
@@ -233,7 +235,8 @@ describe('BottleDetailsPage', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Update Fill Level' }))
     await userEvent.click(screen.getByRole('button', { name: 'Quarter' }))
 
-    expect(mockUpdateBottle).toHaveBeenCalledWith('b1', { fillLevel: 'quarter' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save fill' }))
+    expect(mockFill).toHaveBeenCalledWith(eagleRare, 'quarter')
   })
 
   it('does not offer Update Fill Level for a sealed bottle', async () => {
@@ -479,4 +482,25 @@ describe('BottleDetailsPage', () => {
     expect(screen.getByRole('columnheader', { name: 'Weller Special Reserve' })).toBeInTheDocument()
     expect(screen.getAllByText('8.2').length).toBeGreaterThan(0)
   })
+})
+
+it('stages a sealed fill, cancels without writing, and allows retry after a failed save', async () => {
+  mockFill.mockClear()
+  mockSignedInWith([wellerSpecial])
+  renderPage('b2')
+  const tap = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  await tap('Set fill')
+  expect(screen.getByText(/will mark this bottle as opened/)).toBeVisible()
+  await tap('Half')
+  await tap('Cancel')
+  expect(mockFill).not.toHaveBeenCalled()
+  await tap('Set fill')
+  expect(screen.getByRole('button', { name: 'Save fill' })).toBeDisabled()
+  await tap('Half')
+  mockFill.mockRejectedValueOnce(new Error('offline'))
+  await tap('Save fill')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save')
+  await tap('Save fill')
+  expect(mockFill).toHaveBeenLastCalledWith(wellerSpecial, 'half')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

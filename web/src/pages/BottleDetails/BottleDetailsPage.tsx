@@ -11,6 +11,7 @@ import { FillLevelBar } from '../../components/ui/FillLevelBar'
 import { Tabs, TabPanel } from '../../components/ui/Tabs'
 import { OverflowMenu, type OverflowMenuItem } from '../../components/ui/OverflowMenu'
 import { ChangeBottleStatusModal } from '../../components/domain/ChangeBottleStatusModal'
+import { canSetFill } from '../../features/bottleDetails/quickFill'
 import { FillLevelModal } from '../../components/domain/FillLevelModal'
 import { useAuth } from '../../hooks/useAuth'
 import { useUserData, type BottlePatch } from '../../hooks/useUserData'
@@ -135,13 +136,13 @@ export function BottleDetailsPage() {
     )
   }
 
-  return <BottleDetailsContent bottle={bottle} inventoryPath={inventoryPath} />
+  return <BottleDetailsContent key={user.uid} bottle={bottle} inventoryPath={inventoryPath} />
 }
 
 function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inventoryPath: string }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { userDoc, updateBottle, deleteBottle } = useUserData()
+  const { userDoc, updateFill, updateBottle, deleteBottle } = useUserData()
   // One fetch, shared by the Availability card, Bottle Info, Flavor
   // Profile's reference profile and the Guide tab.
   const { state: guideState, guide } = useFipGuide(bottle)
@@ -239,7 +240,7 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
   // Fill level is only meaningful for a single, currently-open bottle —
   // ambiguous once there's more than one physical copy (see the "Your
   // Bottles" section for per-instance fill level instead).
-  const canUpdateFillLevel = bottle.status === 'open' && !multiInstance
+  const canUpdateFillLevel = bottle.status === 'open' && canSetFill(bottle)
 
   // Add to Blend reuses the Infinity Bottle flow: straight into the only
   // active blend with this bottle already selected, or the Infinity Bottle
@@ -273,7 +274,7 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
   const infoCards: { key: string; icon: ReactNode; value: string; label: string; meter?: number; onClick?: () => void }[] = []
   if (multiInstance) {
     infoCards.push({ key: 'bottles', icon: ICONS.bottle, value: `${bottle.instances!.length} bottles`, label: 'In Your Bar' })
-  } else if (bottle.status === 'open') {
+  } else if (canUpdateFillLevel) {
     infoCards.push({
       key: 'fill',
       icon: ICONS.bottle,
@@ -378,6 +379,13 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
                   {STATUS_LABEL[bottle.status]}
                 </button>
               )}
+              {canSetFill(bottle) ? (
+                <button type="button" className={styles.statusPill} style={{ minHeight: 44, color: 'var(--fip-amber)' }}
+                  aria-haspopup="dialog" onClick={() => setShowFillLevelModal(true)}>
+                  {bottle.status === 'open' && fillPercent != null ? `Fill · ${fillPercent}%` : 'Set fill'}
+                  <span aria-hidden="true">⌄</span>
+                </button>
+              ) : null}
               <RarityBadge bottle={bottle} />
               {journeyStage ? (
                 <span className={styles.journey} style={{ color: journeyStage.color }}>
@@ -507,8 +515,8 @@ function BottleDetailsContent({ bottle, inventoryPath }: { bottle: Bottle; inven
         />
       ) : null}
 
-      {showFillLevelModal ? (
-        <FillLevelModal bottle={bottle} onUpdate={updateBottle} onClose={() => setShowFillLevelModal(false)} />
+      {showFillLevelModal && canSetFill(bottle) ? (
+        <FillLevelModal key={bottle.id} bottle={bottle} onConfirm={updateFill} onClose={() => setShowFillLevelModal(false)} />
       ) : null}
     </>
   )
