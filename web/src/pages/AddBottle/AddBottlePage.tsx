@@ -473,6 +473,7 @@ export function AddBottlePage() {
                 upc: barcode.printedBarcode, name: essential.name,
                 proof: Number(essential.proof), bottleSize: Number(essential.bottleSize),
               }) : undefined}
+              originalPreview={photo.imageProcessingStatus === 'failed' ? photo.originalImageUrl : undefined}
               imageUrl={photo.imageUrl} name={essential.name} onImageChange={setPhoto} onScanResult={handleScanResult} autoScanFile={labelPhoto} />
 
             <div className={styles.cards}>
