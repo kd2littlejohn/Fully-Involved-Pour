@@ -1,0 +1,65 @@
+[
+  {
+    "code": "0082184038727",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/218/403/8727/front_en.3.400.jpg",
+    "sha256": "1eaa1c7cf37125f7e47645f9dccae295e372d180f9c2505f06e562becffc7b27",
+    "name": "Gentleman Jack",
+    "size": 750,
+    "proof": 80
+  },
+  {
+    "code": "0082184090428",
+    "author": "openfoodfacts-contributors",
+    "url": "https://images.openfoodfacts.org/images/products/008/218/409/0428/front_fr.4.400.jpg",
+    "sha256": "8501e11c1010866aef6201fd89c4b33476e8521eb7ebd63bfefd4c158511e1bd",
+    "name": "Jack Daniels Old #7 Black Label",
+    "size": 1750,
+    "proof": 80
+  },
+  {
+    "code": "0082184090442",
+    "author": "openfoodfacts-contributors",
+    "url": "https://images.openfoodfacts.org/images/products/008/218/409/0442/front_en.10.400.jpg",
+    "sha256": "1731f5f1a0b8d739f8c02fc16032eb663aecc11b833132272f581b2cd6cacbe5",
+    "name": "Jack Daniels Old #7 Black Label",
+    "size": 1000,
+    "proof": 80
+  },
+  {
+    "code": "0083664872466",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/366/487/2466/front_en.3.400.jpg",
+    "sha256": "0d6d95d52f401a923680a2c3b719cf29b6d660bbec71c725485aa6a9c1ede204",
+    "name": "Tullamore Dew",
+    "size": 750,
+    "proof": 80
+  },
+  {
+    "code": "0085246139424",
+    "author": "macrofactor",
+    "url": "https://images.openfoodfacts.org/images/products/008/524/613/9424/front_en.11.400.jpg",
+    "sha256": "da5540f29a8807543376ab44f2b53b74a5df4ebb662b4b5993c10b5ecb09a35e",
+    "name": "Makers Mark",
+    "size": 1000,
+    "proof": 90
+  },
+  {
+    "code": "0085246139431",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/524/613/9431/front_en.5.400.jpg",
+    "sha256": "585061a329bcce8d33a69a62c6fc66fd74958ff91ec20ff5ce26f13b6a717594",
+    "name": "Makers Mark",
+    "size": 750,
+    "proof": 90
+  },
+  {
+    "code": "0721059897501",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/072/105/989/7501/front_en.6.400.jpg",
+    "sha256": "278dd3ef761459b0c4189ce0c73bd028bef2c7985a9ec839570b103293a6db06",
+    "name": "Wild Turkey 101",
+    "size": 750,
+    "proof": 101
+  }
+]

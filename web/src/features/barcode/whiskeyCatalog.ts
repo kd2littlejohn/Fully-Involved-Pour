@@ -2,7 +2,7 @@ import type { Bottle } from '../../data/types'
 import snapshot from './iowa-whiskey-2026-12.json?raw'
 import type { BarcodeOption } from './options'
 import { normalizeBarcode } from './gtin'
-import { productFor } from './recognition'
+import { producerProducts, productFor } from './recognition'
 
 // Filtered Iowa Liquor Products snapshot. Attribution and license are shown
 // alongside the matches. This module loads only with the lazy scanner route.
@@ -29,7 +29,8 @@ export function whiskeyOptions(raw: string | null): BarcodeOption[] {
   const rows = catalog.records['0' + code.gtin13] ?? []
   return rows.map(([name, category, sizeMl, , proofs, ages], index) => {
     const proof = proofs.length === 1 ? proofs[0] ?? null : null
-    const reference = productFor({ upc: code.gtin13, name, proof: proof ?? undefined, bottleSize: sizeMl ?? undefined })
+    const reference = productFor({ upc: code.gtin13, name, proof: proof ?? undefined, bottleSize: sizeMl ?? undefined }, producerProducts)
+    // An open photo is display-only. Never infer a distiller or category from it.
     // The three exact manufacturer matches have better expression names and
     // categories than the distributor feed. Never generalize across releases.
     const barrell = reference?.code === '0850053456756'

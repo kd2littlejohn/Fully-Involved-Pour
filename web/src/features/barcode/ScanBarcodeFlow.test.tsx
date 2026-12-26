@@ -125,6 +125,23 @@ async function scan(code = '036000291452') {
 }
 
 describe('ScanBarcodeFlow', () => {
+  it('shows the credited Tennessee whiskey photo without changing the bottle or invoking Google', async () => {
+    mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
+    const p = props()
+    render(<ScanBarcodeFlow {...p} />)
+    await scan('082184038727')
+    const image = await screen.findByRole('img', { name: /Open Food Facts/ })
+    expect(image.getAttribute('src')).toMatch(/^\/bottle-photos\//)
+    expect(screen.getByRole('link', { name: /CC BY-SA/ })).toHaveAttribute('href', '/bottle-photos/credits.html#p0082184038727')
+    await userEvent.click(screen.getByRole('button', { name: 'Use this bottle' }))
+    expect(p.onUse).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to My Bar' }))
+    expect(p.onUse).toHaveBeenCalledWith(expect.objectContaining({
+      bottle: expect.objectContaining({ name: 'Gentleman Jack', proof: 80, sizeMl: 750 }),
+    }))
+    expect(mockLookupGoogle).not.toHaveBeenCalled()
+  })
+
   it('confirms a padded retail code with a sourced photo before handing off to the existing form', async () => {
     mockLookup.mockResolvedValue(lookupResult({ status: 'no-match', verified: [], googleAvailable: true }))
     const p = props()
