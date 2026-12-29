@@ -469,6 +469,7 @@ export function AddBottlePage() {
               </p>
             ) : null}
             <BottlePhotoHero
+              fromBarcode={Boolean(barcode?.printedBarcode ?? existingBottle?.upc)}
               reference={productFor({
                 upc: barcode?.printedBarcode ?? existingBottle?.upc, name: essential.name,
                 proof: Number(essential.proof), bottleSize: Number(essential.bottleSize),

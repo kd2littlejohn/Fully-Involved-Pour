@@ -580,6 +580,7 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
             </p>
           ) : null}
           <BarcodeSaveActions
+            gtin13={gtin13}
             matches={matches}
             canSave={Boolean(draft.values.name.trim())}
             busy={busy === 'save'}

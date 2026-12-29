@@ -16,6 +16,7 @@ export interface BottlePhotoChange {
 }
 
 interface BottlePhotoHeroProps {
+  fromBarcode?: boolean
   reference?: { image: string; source: string; credit: string } | undefined
   originalPreview?: string
   imageUrl?: string
@@ -28,7 +29,7 @@ interface BottlePhotoHeroProps {
 
 type Mode = 'scan' | 'camera' | 'library'
 
-export function BottlePhotoHero({ reference, originalPreview, imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
+export function BottlePhotoHero({ fromBarcode, reference, originalPreview, imageUrl, name, onImageChange, onScanResult, autoScanFile }: BottlePhotoHeroProps) {
   const { user } = useAuth()
   const [failedPreview, setFailedPreview] = useState<string>()
   const [fullPhoto, setFullPhoto] = useState<string>()
@@ -156,10 +157,11 @@ export function BottlePhotoHero({ reference, originalPreview, imageUrl, name, on
   }
 
   const busy = uploading || scanning
+  const missing = fromBarcode && !imageUrl && (!reference || failedReference === reference.image)
 
   return (
     <div className={styles.hero}>
-      <div className={styles.frame}>
+      <div className={missing ? styles.missingPhoto : styles.frame}>
         {imageUrl ? (
           <img
             className={styles.image}
@@ -173,6 +175,11 @@ export function BottlePhotoHero({ reference, originalPreview, imageUrl, name, on
             <img className={styles.image} style={{ objectFit: "contain" }} src={reference.image} alt={name} referrerPolicy="no-referrer" onError={() => setFailedReference(reference.image)} />
             <small>{reference.credit} ↗</small>
           </a>
+        ) : missing ? (
+          <div role="status">
+            <strong>{reference ? 'Reference photo couldn’t load.' : 'No reference photo for this match.'}</strong>
+            <div>Take or choose a photo below, or save without one.</div>
+          </div>
         ) : <BottlePlaceholder name={name} />}
         {busy ? (
           <div className={styles.overlay}>

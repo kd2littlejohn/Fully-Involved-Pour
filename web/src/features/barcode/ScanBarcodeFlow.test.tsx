@@ -480,3 +480,21 @@ it('offers the NC listing for Fiddler Chin Music Toasted for review', async () =
     catalogSelection: true, bottle: expect.objectContaining({ name: 'Fiddler Chin Music Toasted', proof: 100, sizeMl: 750 }),
   }))
 })
+
+it('shows the saved photo on the matching Yellow Spot entry only and keeps a separate draft independent', async () => {
+  const upc = '080432105986'
+  const saved: Bottle = { id: 'ys', name: 'Yellow Spot', upc, proof: 92, bottleSize: 750, status: 'sealed',
+    originalImageUrl: '/owner.jpg', imageUrl: '/processed.jpg', type: 'Irish whiskey' }
+  mockBottles = [saved, { ...saved, id: 'other', name: 'Other edition', imageUrl: '/other.jpg', originalImageUrl: '/other.jpg' }]
+  mockLookup.mockResolvedValue(lookupResult({ gtin13: '0' + upc, upcA: upc, status: 'no-match', verified: [] }))
+  const p = props()
+  render(<ScanBarcodeFlow {...p} />)
+  await scan(upc)
+  await userEvent.click((await screen.findAllByRole('button', { name: /Yellow Spot/ }))[0]!)
+  expect(screen.getByRole('img', { name: 'Your saved photo of Yellow Spot' })).toHaveAttribute('src', '/owner.jpg')
+  expect(screen.queryByRole('img', { name: /Other edition/ })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Add as a separate bottle' }))
+  expect(p.onUse).toHaveBeenCalledTimes(1)
+  expect(JSON.stringify(p.onUse.mock.calls)).not.toContain('.jpg')
+  expect(mockUpdateBottle).not.toHaveBeenCalled()
+})

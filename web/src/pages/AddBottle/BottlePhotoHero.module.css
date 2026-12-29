@@ -115,3 +115,17 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.missingPhoto {
+  position: relative;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: var(--fip-space-4);
+  text-align: center;
+  color: var(--fip-cream-soft);
+  font-size: var(--fip-text-sm);
+  line-height: 1.5;
+  border: 1px solid var(--fip-border);
+  border-radius: var(--fip-radius-xl);
+  overflow: hidden;
+}
