@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { bottlePhotoUrl } from '../photoUpload/bottlePhotoUrl'
+import { normalizeBarcode } from './gtin'
 import { Button } from '../../components/ui/Button'
 import type { Bottle } from '../../data/types'
 import type { BarMatches } from './inventory'
@@ -12,7 +15,22 @@ function quantityOf(bottle: Bottle): number {
   return bottle.instances?.length || bottle.quantity || 1
 }
 
+// Display only on the existing entry. A new bottle must never inherit another
+// record's storage path, which could be deleted when that entry is edited.
+function SavedPhoto({ bottle, gtin13 }: { bottle: Bottle; gtin13: string | null }) {
+  const [failed, setFailed] = useState<string>()
+  const url = bottlePhotoUrl(bottle)
+  if (!gtin13 || !bottle.upc || !url || failed === url) return null
+  const code = normalizeBarcode(bottle.upc)
+  if (code.error !== undefined || code.restricted || code.gtin13 !== gtin13) return null
+  return (
+    <img src={url} alt={'Your saved photo of ' + bottle.name} width={80} height={100}
+      style={{ objectFit: 'contain' }} referrerPolicy="no-referrer" onError={() => setFailed(url)} />
+  )
+}
+
 interface BarcodeSaveActionsProps {
+  gtin13?: string | null
   matches: BarMatches
   canSave: boolean
   busy: boolean
@@ -25,6 +43,7 @@ interface BarcodeSaveActionsProps {
 }
 
 export function BarcodeSaveActions({
+  gtin13 = null,
   matches,
   canSave,
   busy,
@@ -39,6 +58,7 @@ export function BarcodeSaveActions({
     <div className={styles.stack}>
       {existing.map((bottle) => (
         <div key={bottle.id} className={styles.notice}>
+          <SavedPhoto bottle={bottle} gtin13={gtin13} />
           <p>
             <strong>{bottle.name}</strong>{' '}
             {bottle.status === 'wishlist' ? 'is on your Wishlist.' : `is already in My Bar (${quantityOf(bottle)}).`}

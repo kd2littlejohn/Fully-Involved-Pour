@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BottlePhotoHero, type BottlePhotoChange } from './BottlePhotoHero'
@@ -184,5 +184,22 @@ it('shows a sourced scan preview only until the owner supplies a photo', () => {
   expect(screen.getByRole('link', { name: /Reference/ })).toHaveAttribute('href', reference.source)
   rerender(<BottlePhotoHero {...props} imageUrl="own.jpg" />)
   expect(screen.queryByAltText('Sample')).toBeNull()
+  expect(props.onImageChange).not.toHaveBeenCalled()
+})
+
+it('distinguishes a missing catalog photo from a failed download and keeps uploads optional', () => {
+  const props = { fromBarcode: true, name: 'Yellow Spot', onImageChange: vi.fn(), onScanResult: vi.fn() }
+  const { rerender } = render(<BottlePhotoHero {...props} />)
+  expect(screen.queryByText('YS')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('No reference photo for this match.')
+  expect(screen.getByText('Take Photo')).toBeInTheDocument()
+  expect(screen.getByText('Choose Photo')).toBeInTheDocument()
+  const reference = { image: '/example.jpg', source: '/credits', credit: 'Test' }
+  rerender(<BottlePhotoHero {...props} reference={reference} />)
+  fireEvent.error(screen.getByAltText('Yellow Spot'))
+  expect(screen.getByRole('status')).toHaveTextContent('Reference photo couldn’t load.')
+  rerender(<BottlePhotoHero {...props} imageUrl="/personal.jpg" />)
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument()
   expect(props.onImageChange).not.toHaveBeenCalled()
 })
