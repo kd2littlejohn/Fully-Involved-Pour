@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bottle } from '../../data/types'
@@ -490,11 +490,30 @@ it('shows the saved photo on the matching Yellow Spot entry only and keeps a sep
   const p = props()
   render(<ScanBarcodeFlow {...p} />)
   await scan(upc)
+  expect(await screen.findByRole('img', { name: 'Saved preview of Yellow Spot' })).toHaveAttribute('src', '/owner.jpg')
   await userEvent.click((await screen.findAllByRole('button', { name: /Yellow Spot/ }))[0]!)
   expect(screen.getByRole('img', { name: 'Your saved photo of Yellow Spot' })).toHaveAttribute('src', '/owner.jpg')
   expect(screen.queryByRole('img', { name: /Other edition/ })).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Add as a separate bottle' }))
   expect(p.onUse).toHaveBeenCalledTimes(1)
   expect(JSON.stringify(p.onUse.mock.calls)).not.toContain('.jpg')
+  expect(mockUpdateBottle).not.toHaveBeenCalled()
+})
+
+it('previews the owner photo first, then the Iowa match photo, and keeps selection usable on failure', async () => {
+  const upc = '080686006060'
+  mockBottles = [{ id: 'h', name: 'Jim Beam Honey', upc, proof: 65, bottleSize: 750, status: 'sealed', imageUrl: '/mine.jpg' }]
+  mockLookup.mockResolvedValue(lookupResult({ gtin13: '0' + upc, upcA: upc, status: 'no-match', verified: [] }))
+  render(<ScanBarcodeFlow {...props()} />)
+  await scan(upc)
+  const personal = await screen.findByRole('img', { name: 'Saved preview of Jim Beam Honey' })
+  expect(personal).toHaveAttribute('src', '/mine.jpg')
+  expect(screen.queryByRole('img', { name: /Open Food Facts/ })).toBeNull()
+  fireEvent.error(personal)
+  const reference = await screen.findByRole('img', { name: /Open Food Facts/ })
+  expect(reference.getAttribute('src')).toMatch(/^\/bottle-photos\//)
+  fireEvent.error(reference)
+  expect(screen.getByText(/Photo unavailable/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Use this bottle' })).toBeEnabled()
   expect(mockUpdateBottle).not.toHaveBeenCalled()
 })

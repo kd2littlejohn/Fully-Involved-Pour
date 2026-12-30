@@ -70,5 +70,59 @@
     "name": "Kings County Distillery Straight Bourbon Whiskey",
     "size": 750,
     "proof": 90
+  },
+  {
+    "code": "0080686005018",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/068/600/5018/front_en.3.400.jpg",
+    "sha256": "13d375c806431efa8fc96980a97406796340a7c3440b98008cee0d48e789e53d",
+    "name": "Jim Beam Devils Cut",
+    "size": 750,
+    "proof": 90
+  },
+  {
+    "code": "0080686006060",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/068/600/6060/front_en.3.400.jpg",
+    "sha256": "2cce5feeb595c36cd2303080301e10d9e68a7560db6870b204af486a135b5383",
+    "name": "Jim Beam Honey",
+    "size": 750,
+    "proof": 65
+  },
+  {
+    "code": "0080432115619",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/043/211/5619/front_en.3.400.jpg",
+    "sha256": "997f5b203c897ae6e6e9beda8f8bf437317e755274b1f9ff38b15e2583864c5b",
+    "name": "Jameson Cold Brew",
+    "size": 750,
+    "proof": 60
+  },
+  {
+    "code": "0080432117330",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/043/211/7330/front_en.3.400.jpg",
+    "sha256": "ec12b97b3a88da744eba06dae66673e726a09492fa4df0555078a3380a654ae5",
+    "name": "Jameson Orange",
+    "size": 750,
+    "proof": 60
+  },
+  {
+    "code": "0080432500187",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/043/250/0187/front_en.3.400.jpg",
+    "sha256": "e302d968726422426dd6e0f7cf38aa8cf060bd1faa169493e728c5e6673e56c5",
+    "name": "Jameson",
+    "size": 1750,
+    "proof": 80
+  },
+  {
+    "code": "0080686821120",
+    "author": "kiliweb",
+    "url": "https://images.openfoodfacts.org/images/products/008/068/682/1120/front_en.3.400.jpg",
+    "sha256": "66fcbb41262cbdaf033b176eeeeae5f4318fba59e0fc65994d5781e16b100761",
+    "name": "Canadian Club Whisky",
+    "size": 1750,
+    "proof": 80
   }
 ]

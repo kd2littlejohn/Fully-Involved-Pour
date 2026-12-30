@@ -1,5 +1,5 @@
 import { products } from './recognition'
-import { catalog, sameListing, savedOptions, whiskeyOptions } from './whiskeyCatalog'
+import { catalog, sameListing, savedOptions, savedPreview, whiskeyOptions } from './whiskeyCatalog'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Field, controlClassName } from '../../components/ui/Field'
@@ -107,6 +107,16 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
   const gtin13 = decoded?.normalized.gtin13 ?? null
   const bottles = userDoc.bottles
   const local = useMemo(() => whiskeyOptions(gtin13), [gtin13])
+  const saved = useMemo(() => savedPreview(bottles, gtin13, local), [bottles, gtin13, local])
+  const [failedPhoto, setFailedPhoto] = useState<string>()
+  const [failedReference, setFailedReference] = useState<string>()
+  const preview = saved && saved !== failedPhoto ? (
+    <figure style={{ margin: 0 }}>
+      <img width={144} height={180} style={{ objectFit: 'contain' }} referrerPolicy="no-referrer"
+        alt={'Saved preview of ' + local[0]?.bottle.name} src={saved} onError={() => setFailedPhoto(saved)} />
+      <figcaption>Your saved photo · {local[0]?.bottle.name}</figcaption>
+    </figure>
+  ) : null
   const product = products.find(p => p.code === gtin13)
   const pictured = local.find(({ bottle }) => product && bottle.name === product.name &&
     bottle.sizeMl === product.size && bottle.proof === product.proof)
@@ -522,16 +532,24 @@ export function ScanBarcodeFlow({ onUse, onUpdatedExisting, onCancel }: ScanBarc
           {lookup?.googleAvailable && !google && !busy && !local.length && !options.length && (
             <Button variant="ghost" onClick={() => void askGoogle()}>Search Google</Button>
           )}
+          {!pictured && (!busy || busy === 'catalog') ? preview : null}
           {product && pictured && (!busy || busy === 'catalog') ? (
             <section className={styles.card} aria-label="Bottle reference">
               <strong>{product.name}</strong>
               <p>{product.proof} proof · {product.size} mL · Check your label before selecting.</p>
-              <img width="88" loading="lazy" referrerPolicy="no-referrer"
-                key={product.code} alt={product.credit + ' bottle'} src={product.image}
-                onError={(event) => { event.currentTarget.hidden = true }} />
-              <a href={product.source} target="_blank" rel="noreferrer">{product.credit}</a>
+              {preview ?? (failedReference === product.image ? (
+                <p>Photo unavailable. You can take or choose a photo after selecting.</p>
+              ) : (
+                <>
+                  <img width={144} height={180} style={{ objectFit: 'contain' }} referrerPolicy="no-referrer"
+                    key={product.code} alt={product.credit + ' bottle'} src={product.image}
+                    onError={() => setFailedReference(product.image)} />
+                  <a href={product.source} target="_blank" rel="noreferrer">{product.credit}</a>
+                </>
+              ))}
               <Button onClick={() => choose(pictured)}>Use this bottle</Button>
-              <p>Confirm the details to use this reference photo. You can add your own instead.</p>
+              {preview ? <p>Your photo stays with the existing bottle.</p> : failedReference !== product.image &&
+                <p>Confirm the details to use this reference photo. You can add your own instead.</p>}
             </section>
           ) : null}
           {(busy !== 'catalog' || options.length > 0) && busy !== 'google' ? (

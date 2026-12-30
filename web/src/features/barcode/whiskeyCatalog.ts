@@ -1,3 +1,4 @@
+import { bottlePhotoUrl } from '../photoUpload/bottlePhotoUrl'
 import { craftListings } from './craft'
 import type { Bottle } from '../../data/types'
 import snapshot from './iowa-whiskey-2026-12.json?raw'
@@ -95,4 +96,25 @@ export function savedOptions(bottles: Bottle[], gtin13: string | null): BarcodeO
     if (!result.some(o => sameListing(o, option))) result.push(option)
   }
   return result
+}
+
+// Preview only. Never transfer another entry's storage path into a new draft.
+export function savedPreview(bottles: Bottle[], gtin13: string | null, rows: BarcodeOption[]) {
+  const label = rows[0]?.bottle
+  if (!gtin13 || rows.length !== 1 || !label || !label.sizeMl || !label.proof || label.proofVaries) return
+  const key = (s: string) => s.trim().toLowerCase()
+  let photo: string | undefined
+  for (const b of bottles) {
+    if (!b.upc || b.bottleSize !== label.sizeMl || b.proof !== label.proof ||
+        key(b.name) !== key(label.name) ||
+        (b.distillery && label.distillery && key(b.distillery) !== key(label.distillery)) ||
+        (b.ageStatement && label.ageStatement && key(b.ageStatement) !== key(label.ageStatement))) continue
+    const code = normalizeBarcode(b.upc)
+    if (code.error !== undefined || code.restricted || code.gtin13 !== gtin13) continue
+    const url = bottlePhotoUrl(b)
+    if (!url) continue
+    if (photo && photo !== url) return
+    photo = url
+  }
+  return photo
 }

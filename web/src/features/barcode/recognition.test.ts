@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import photos from './openPhotos.json'
-import { whiskeyOptions } from './whiskeyCatalog'
+import { savedPreview, whiskeyOptions } from './whiskeyCatalog'
 import { products, productFor } from './recognition'
 
 test.each(products)('reference requires matching UPC, label, proof and size for $name', p => {
@@ -32,4 +32,17 @@ test('does not promote either Weller release or a mismatched size', () => {
     expect(productFor({ upc, name: bottle.name, proof: 107, bottleSize: 750 })).toBeUndefined()
   }
   expect(productFor({ upc: '0085246139431', name: "Maker's Mark", proof: 90, bottleSize: 1000 })).toBeUndefined()
+})
+
+test('saved previews require one exact listing and an unambiguous photo', () => {
+  const code = '0080432105986'
+  const rows = whiskeyOptions(code)
+  const b = { id: 'one', status: 'sealed' as const, name: 'Yellow Spot', proof: 92, bottleSize: 750,
+    upc: '00080432105986', imageUrl: '/one.jpg' }
+  expect(savedPreview([b], code, rows)).toBe('/one.jpg')
+  for (const change of [{ proof: 90 }, { bottleSize: 375 }, { name: 'Green Spot' }, { upc: '080686006060' }, { imageUrl: '' }]) {
+    expect(savedPreview([{ ...b, ...change }], code, rows)).toBeUndefined()
+  }
+  expect(savedPreview([b], code, [...rows, ...rows])).toBeUndefined()
+  expect(savedPreview([b, { ...b, id: 'two', imageUrl: '/two.jpg' }], code, rows)).toBeUndefined()
 })
