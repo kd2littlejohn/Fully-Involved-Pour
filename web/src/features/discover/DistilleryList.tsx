@@ -4,10 +4,11 @@ import type { DistilleryStat } from './selectors'
 import styles from './DistilleryList.module.css'
 
 interface DistilleryRowProps {
+  favorite: boolean
   distillery: DistilleryStat
 }
 
-function DistilleryRow({ distillery }: DistilleryRowProps) {
+function DistilleryRow({ distillery, favorite }: DistilleryRowProps) {
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<DistilleryInfoResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -31,7 +32,10 @@ function DistilleryRow({ distillery }: DistilleryRowProps) {
   return (
     <div className={styles.statRow}>
       <button type="button" className={styles.statHeader} onClick={() => void handleToggle()} aria-expanded={open}>
-        <span className={styles.statName}>{distillery.name}</span>
+        <span className={styles.statName}>
+          {favorite && <span className={styles.favoriteLabel}>Favorite Distillery</span>}
+          <span>{distillery.name}</span>
+        </span>
         <span className={styles.statMeta}>
           {distillery.count} {distillery.count === 1 ? 'bottle' : 'bottles'}
         </span>
@@ -59,17 +63,20 @@ function DistilleryRow({ distillery }: DistilleryRowProps) {
 }
 
 export function DistilleryList({ distilleries }: { distilleries: DistilleryStat[] }) {
+  const [all, setAll] = useState(false)
   return (
-    <>
-      <div className={styles.favorite}>
-        <div className={styles.favoriteLabel}>Favorite Distillery</div>
-        <div className={styles.favoriteName}>{distilleries[0]?.name}</div>
-      </div>
-      <div className={styles.statList}>
-        {distilleries.map((d) => (
-          <DistilleryRow key={d.name} distillery={d} />
-        ))}
-      </div>
-    </>
+    <div className={styles.statList}>
+      <p className={styles.detailText}>By collection entry, including wishlist and finished bottles.</p>
+      {distilleries.map((d, index) => (
+        <div key={d.name} hidden={!all && index >= 5}>
+          <DistilleryRow distillery={d} favorite={index === 0} />
+        </div>
+      ))}
+      {distilleries.length > 5 && (
+        <button type="button" className={styles.toggle} aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show less' : 'View all (' + distilleries.length + ')'}
+        </button>
+      )}
+    </div>
   )
 }

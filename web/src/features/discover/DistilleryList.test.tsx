@@ -62,3 +62,15 @@ describe('DistilleryList', () => {
     expect(await screen.findByText('No verified background info for this distillery yet.')).toBeInTheDocument()
   })
 })
+
+it('shows the favorite once and toggles the top five without a lookup', async () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({ name: 'Example ' + i, count: 7 - i }))
+  render(<DistilleryList distilleries={rows} />)
+  expect(screen.getAllByText('Example 0')).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: /Example/ })).toHaveLength(5)
+  await userEvent.click(screen.getByRole('button', { name: 'View all (7)' }))
+  expect(screen.getAllByRole('button', { name: /Example/ })).toHaveLength(7)
+  await userEvent.click(screen.getByRole('button', { name: 'Show less' }))
+  expect(screen.getAllByRole('button', { name: /Example/ })).toHaveLength(5)
+  expect(mockLookup).not.toHaveBeenCalled()
+})

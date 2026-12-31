@@ -1,0 +1,46 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--fip-card);
+  color: var(--fip-cream);
+  border-radius: var(--fip-radius-lg);
+  border: 1px solid var(--fip-border-subtle);
+  padding: 12px 16px 4px;
+  overflow-wrap: anywhere;
+}
+.list small {
+  display: block;
+  color: var(--fip-muted);
+  font-size: var(--fip-text-sm);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.list a, .list button {
+  display: block;
+  padding: 12px 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--fip-border-subtle);
+  font: inherit;
+  font-weight: 600;
+  color: var(--fip-copper);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+}
+.list a:last-child { border: none; }
+.list input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  border: 1px solid var(--fip-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}

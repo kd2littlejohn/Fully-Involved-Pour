@@ -61,7 +61,7 @@ describe('DiscoverPage', () => {
     expect(screen.getByText("Add a few bottles and we'll start suggesting what to try next.")).toBeInTheDocument()
   })
 
-  it('shows Buy Next, Top Rated, and Your Distilleries from real data, and honest deferred states for the rest', () => {
+  it('shows Buy Next, Top Rated, and Your Distilleries from real data, and working discovery sections', () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
     mockUseUserData.mockReturnValue({
       userDoc: { bottles, pours, memories: [], infinityBottles: [], customLibrary: [], people: [] },
@@ -77,7 +77,9 @@ describe('DiscoverPage', () => {
     expect(screen.getAllByText('Buffalo Trace').length).toBeGreaterThan(0)
     expect(screen.getByText('Recommended for You')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Get AI Recommendations/ })).toBeInTheDocument()
-    expect(screen.getAllByText('Not available yet.')).toHaveLength(3) // New Releases/Trending/Nearby Stores
+    expect(screen.queryByText('Not available yet.')).toBeNull()
+    expect(screen.getByRole('link', { name: /Heaven Hill Phoenix/ })).toHaveAttribute('href', expect.stringContaining('https://heavenhill.com/'))
+    expect(screen.getByText(/Your most logged pours/)).toBeInTheDocument()
   })
 
   it('navigates to the Add Bottle page with wishlist status preselected via Add to Wishlist', async () => {
@@ -94,4 +96,21 @@ describe('DiscoverPage', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith('/bottles/new', { state: { defaultStatus: 'wishlist' } })
   })
+})
+
+it('searches NC ABC by city or ZIP even with an empty collection and keeps queries out of links', async () => {
+  mockUseAuth.mockReturnValue({ user: { uid: 'u1' }, loading: false })
+  mockUseUserData.mockReturnValue({ userDoc: { bottles: [], pours: [] }, loading: false })
+  renderDiscover()
+  const input = screen.getByRole('searchbox', { name: 'NC city or ZIP' })
+  await userEvent.type(input, '27502')
+  expect(screen.getByRole('link', { name: /1415 Hwy 55/ })).toHaveAttribute('href', 'https://abc2.nc.gov/Districts/Board/179')
+  await userEvent.clear(input)
+  await userEvent.type(input, 'greensboro')
+  await userEvent.click(screen.getByRole('button', { name: 'Show all matching stores' }))
+  expect(screen.getAllByRole('link', { name: /Greensboro/ }).length).toBeGreaterThan(3)
+  await userEvent.clear(input)
+  await userEvent.type(input, '99999')
+  expect(screen.getByText(/No exact local match/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Statewide NC ABC/ })).toHaveAttribute('href', 'https://abc2.nc.gov/Search/ABCStoreLocator')
 })
