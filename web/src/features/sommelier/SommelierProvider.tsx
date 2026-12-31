@@ -1,3 +1,4 @@
+import { chatFailure, collectionGaps } from './collectionGaps'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { askSommelier, type SommelierTurn } from '../../data/repositories/ai'
 import { useAuth } from '../../hooks/useAuth'
@@ -10,6 +11,8 @@ interface SommelierState {
   messages: SommelierTurn[]
   sending: boolean
   error: string | null
+  localAnswer: string | null
+  retry: (() => void) | null
   send: (prompt: string) => Promise<void>
   /** Clears the conversation (an explicit "start over"). */
   reset: () => void
@@ -43,6 +46,8 @@ const SommelierContext = createContext<SommelierState>({
   messages: [],
   sending: false,
   error: null,
+  localAnswer: null,
+  retry: null,
   send: async () => {},
   reset: () => {},
   isOpen: false,
@@ -61,7 +66,9 @@ const SommelierContext = createContext<SommelierState>({
 // Story wizard) can open it without remounting what's underneath.
 export function SommelierProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  const { userDoc } = useUserData()
+  const { userDoc, loading } = useUserData()
+  const generation = useRef(0)
+  const [failure, setFailure] = useState<{ prompt: string; context: AxeContext; answer: string | null; blocked: boolean } | null>(null)
   const [messages, setMessages] = useState<SommelierTurn[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +82,9 @@ export function SommelierProvider({ children }: { children: ReactNode }) {
   // switch to a different account. Sign-out is a client-side navigation, not
   // a full reload, so nothing else clears this automatically.
   useEffect(() => {
+    generation.current++
+    setSending(false)
+    setFailure(null)
     setMessages([])
     setError(null)
     setOverride(null)
@@ -96,9 +106,12 @@ export function SommelierProvider({ children }: { children: ReactNode }) {
   const sendWith = useCallback(
     async (prompt: string, activeContext: AxeContext) => {
       const trimmed = prompt.trim()
-      if (!trimmed || sending) return
+      if (!trimmed || sending || !user) return
+      const request = ++generation.current
+      setFailure(null)
       setError(null)
-      const history = messages
+      // A failed question is visible in the panel but never becomes prior chat.
+      const history = failure ? messages.slice(0, -1) : messages
       setMessages([...history, { role: 'user', content: trimmed }])
       setSending(true)
       try {
@@ -106,19 +119,29 @@ export function SommelierProvider({ children }: { children: ReactNode }) {
           ? { ...activeContext, palate: buildAxePalateInsights(userDoc.bottles, userDoc.pours) }
           : activeContext
         const reply = await askSommelier(trimmed, history, requestContext)
+        if (generation.current !== request) return
+        if (!reply?.trim()) throw new Error('Empty reply')
         setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
-      } catch {
-        setError("AXE couldn't respond just now. Try again in a moment.")
+      } catch (reason) {
+        if (generation.current !== request) return
+        const { message, blocked } = chatFailure(reason)
+        const answer = !blocked && !loading && activeContext.screen === 'collection' && !activeContext.insightId
+          ? collectionGaps(trimmed, userDoc.bottles) : null
+        setFailure({ prompt: trimmed, context: activeContext, answer, blocked })
+        setError(message)
       } finally {
-        setSending(false)
+        if (generation.current === request) setSending(false)
       }
     },
-    [messages, sending, userDoc.bottles, userDoc.pours],
+    [messages, sending, failure, user, loading, userDoc.bottles, userDoc.pours],
   )
 
   const send = useCallback((prompt: string) => sendWith(prompt, context), [sendWith, context])
 
   const reset = useCallback(() => {
+    generation.current++
+    setSending(false)
+    setFailure(null)
     setMessages([])
     setError(null)
   }, [])
@@ -150,8 +173,13 @@ export function SommelierProvider({ children }: { children: ReactNode }) {
   const closeAxe = useCallback(() => setIsOpen(false), [])
 
   const value = useMemo(
-    () => ({ messages, sending, error, send, reset, isOpen, context, openAxe, askAboutInsight, ask, closeAxe, setRouteContext }),
-    [messages, sending, error, send, reset, isOpen, context, openAxe, askAboutInsight, ask, closeAxe, setRouteContext],
+    () => ({
+      messages, sending, error, send, reset, isOpen, context, openAxe, askAboutInsight, ask, closeAxe, setRouteContext,
+      localAnswer: failure?.answer ?? null,
+      retry: failure && !failure.blocked && contextKey(failure.context) === contextKey(context)
+        ? () => void sendWith(failure.prompt, failure.context) : null,
+    }),
+    [failure, sendWith, messages, sending, error, send, reset, isOpen, context, openAxe, askAboutInsight, ask, closeAxe, setRouteContext],
   )
 
   return (

@@ -182,3 +182,15 @@ describe('SommelierProvider', () => {
     expect(await screen.findByText(/^error: AXE couldn't respond just now/)).toBeInTheDocument()
   })
 })
+
+it('ignores a late result after switching accounts', async () => {
+  let finish!: (answer: string) => void
+  mockAskSommelier.mockReturnValueOnce(new Promise<string>(resolve => { finish = resolve }))
+  mockUseAuth.mockReturnValue({ user: { uid: 'first' } })
+  const view = render(<SommelierProvider><Consumer /></SommelierProvider>)
+  await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+  mockUseAuth.mockReturnValue({ user: { uid: 'second' } })
+  view.rerender(<SommelierProvider><Consumer /></SommelierProvider>)
+  await act(async () => { finish('Private reply') })
+  expect(screen.queryByText(/Private reply/)).toBeNull()
+})

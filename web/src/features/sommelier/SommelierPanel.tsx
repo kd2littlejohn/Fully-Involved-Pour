@@ -26,7 +26,7 @@ function useContextLabel(context: AxeContext): string {
 // the conversation itself, and a free-form input. Lives inside AxeSheet;
 // all conversation state is in SommelierProvider so it survives close/reopen.
 export function SommelierPanel() {
-  const { messages, sending, error, send, reset, context } = useSommelier()
+  const { messages, sending, error, localAnswer, retry, send, reset, context } = useSommelier()
   const [input, setInput] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const copy = copyForContext(context)
@@ -35,7 +35,7 @@ export function SommelierPanel() {
   useEffect(() => {
     const el = scrollRef.current
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight })
-  }, [messages.length, sending])
+  }, [messages.length, sending, error, localAnswer])
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -93,6 +93,15 @@ export function SommelierPanel() {
           <p className={styles.error} role="alert">
             {error}
           </p>
+        ) : null}
+
+        {localAnswer ? (
+          <div className={styles.assistantMessage} role="status">
+            <strong>On-device summary · </strong>{localAnswer}
+          </div>
+        ) : null}
+        {retry && !sending ? (
+          <button type="button" className={styles.reset} onClick={retry}>Retry AXE</button>
         ) : null}
 
         {messages.length > 0 && !sending ? (
