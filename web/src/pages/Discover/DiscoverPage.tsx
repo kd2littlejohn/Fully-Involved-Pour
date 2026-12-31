@@ -1,3 +1,4 @@
+import { DiscoverExtras } from '../../features/discover/DiscoverExtras'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Section, SectionRow } from '../../components/layout/Section'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -41,6 +42,7 @@ export function DiscoverPage() {
           title="Recommendations start with your bar."
           message="Add a few bottles and we'll start suggesting what to try next."
         />
+        <DiscoverExtras bottles={bottles} pours={pours} />
       </>
     )
   }
@@ -96,26 +98,7 @@ export function DiscoverPage() {
         <AiRecommendations />
       </Section>
 
-      <Section title="New Releases">
-        <EmptyState
-          title="Not available yet."
-          message="Surfacing real new releases needs a whiskey release database we haven't connected yet."
-        />
-      </Section>
-
-      <Section title="Trending">
-        <EmptyState
-          title="Not available yet."
-          message="Trending needs real activity from other users, which isn't wired up yet."
-        />
-      </Section>
-
-      <Section title="Nearby Stores">
-        <EmptyState
-          title="Not available yet."
-          message="Finding stores near you needs a location and retailer data source we haven't connected yet."
-        />
-      </Section>
+      <DiscoverExtras bottles={bottles} pours={pours} />
     </>
   )
 }

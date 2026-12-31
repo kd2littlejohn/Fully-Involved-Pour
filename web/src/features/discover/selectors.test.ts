@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getWishlistBottles, getTopRatedBottles, getDistilleryStats } from './selectors'
+import { recentPours, getWishlistBottles, getTopRatedBottles, getDistilleryStats } from './selectors'
 import type { Bottle, Pour } from '../../data/types'
 
 const bottles: Bottle[] = [
@@ -44,4 +44,21 @@ describe('getDistilleryStats', () => {
   it('counts bottles per distillery, sorted descending, ignoring bottles with none', () => {
     expect(getDistilleryStats(bottles)).toEqual([{ name: 'Buffalo Trace', count: 3 }, { name: 'Old Rip Van Winkle', count: 1 }])
   })
+})
+
+it('combines only the reviewed pairs without rewriting the collection', () => {
+  const rows = ['Buffalo Trace', 'Buffalo Trace Distillery', 'Heaven Hill', 'heaven hill distillery', 'Heaven Hill Brands', 'Weller']
+    .map((distillery, i) => ({ ...bottles[0]!, id: String(i), distillery }))
+  expect(getDistilleryStats(rows)).toEqual([
+    { name: 'Buffalo Trace', count: 2 }, { name: 'Heaven Hill', count: 2 },
+    { name: 'Heaven Hill Brands', count: 1 }, { name: 'Weller', count: 1 },
+  ])
+  expect(rows[1]?.distillery).toBe('Buffalo Trace Distillery')
+})
+
+it('ranks unique local pours across 30 calendar days, ignoring orphan and future records', () => {
+  const dates = ['2026-12-01', '2026-12-02', '2026-12-31', '2027-01-01']
+  const entries = dates.map((date, i) => ({ ...pours[0]!, date, id: String(i) }))
+  const list = [...entries, entries[1]!, { ...entries[1]!, id: 'gone', bottleId: 'missing' }]
+  expect(recentPours(bottles, list, '2026-12-31')).toEqual([{ bottle: bottles[1], count: 2 }])
 })

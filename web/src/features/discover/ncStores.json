@@ -1,0 +1,362 @@
+[
+  {
+    "board": 179,
+    "address": "1415 Hwy 55, Apex, NC 27502"
+  },
+  {
+    "board": 179,
+    "address": "1793 W. Williams St - Hwy 55, Apex, NC 27502"
+  },
+  {
+    "board": 179,
+    "address": "3615 SW Cary Pkwy, Cary, NC 27513"
+  },
+  {
+    "board": 179,
+    "address": "665 Cary Towne Blvd, Cary, NC 27511"
+  },
+  {
+    "board": 179,
+    "address": "6494 Tryon Rd, Cary, NC 27511"
+  },
+  {
+    "board": 179,
+    "address": "1940 Cinema Dr, Fuquay Varina, NC 27526"
+  },
+  {
+    "board": 179,
+    "address": "200 New Rand Rd, Garner, NC 27529"
+  },
+  {
+    "board": 179,
+    "address": "600 S. Greenfield Pkwy, Garner, NC 27529"
+  },
+  {
+    "board": 179,
+    "address": "100 Village Walk Dr, Holly Springs, NC 27540"
+  },
+  {
+    "board": 179,
+    "address": "704 Money Ct, Knightdale, NC 27545"
+  },
+  {
+    "board": 179,
+    "address": "4009 Davis Dr, Morrisville, NC 27560"
+  },
+  {
+    "board": 179,
+    "address": "7112 Sandy Forks Rd, Raleigh, NC 27609"
+  },
+  {
+    "board": 179,
+    "address": "6301 Town Center Dr, Raleigh, NC 27616"
+  },
+  {
+    "board": 179,
+    "address": "1601-61 Cross Link Rd, Raleigh, NC 27610"
+  },
+  {
+    "board": 179,
+    "address": "420 Woodburn Rd, Raleigh, NC 27605"
+  },
+  {
+    "board": 179,
+    "address": "2109-100 Avent Ferry Rd, Raleigh, NC 27606"
+  },
+  {
+    "board": 179,
+    "address": "6809 Davis Circle, Raleigh, NC 27612"
+  },
+  {
+    "board": 179,
+    "address": "1222 New Bern Ave, Raleigh, NC 27601"
+  },
+  {
+    "board": 179,
+    "address": "3320 Olympia Dr, Raleigh, NC 27603"
+  },
+  {
+    "board": 179,
+    "address": "7336 Creedmoor Rd, Raleigh, NC 27613"
+  },
+  {
+    "board": 179,
+    "address": "2649 Appliance Ct, Raleigh, NC 27604"
+  },
+  {
+    "board": 179,
+    "address": "7911 ACC Blvd, Raleigh, NC 27617"
+  },
+  {
+    "board": 179,
+    "address": "209 S. Salisbury St, Raleigh, NC 27601"
+  },
+  {
+    "board": 179,
+    "address": "4501 Vineyard Pine Lane, Rolesville, NC 27571"
+  },
+  {
+    "board": 179,
+    "address": "11360 Capital Blvd, Wake Forest, NC 27587"
+  },
+  {
+    "board": 179,
+    "address": "1505 Banyon Pl, Wendell, NC 27597"
+  },
+  {
+    "board": 179,
+    "address": "1420 N. Arendell Ave, Zebulon, NC 27597"
+  },
+  {
+    "board": 58,
+    "address": "1214 Redbourne Dr, Colfax, NC 27235"
+  },
+  {
+    "board": 58,
+    "address": "3707-E Battleground Ave, Greensboro, NC 27410"
+  },
+  {
+    "board": 58,
+    "address": "3100 E. Market St, Greensboro, NC 27405"
+  },
+  {
+    "board": 58,
+    "address": "3741 Farmington Dr, Greensboro, NC 27407"
+  },
+  {
+    "board": 58,
+    "address": "4633 W. Market St, Greensboro, NC 27410"
+  },
+  {
+    "board": 58,
+    "address": "307-A Pisgah Church Rd, Greensboro, NC 27405"
+  },
+  {
+    "board": 58,
+    "address": "115-C North Cedar St, Greensboro, NC 27401"
+  },
+  {
+    "board": 58,
+    "address": "2701 Randleman Rd, Greensboro, NC 27406"
+  },
+  {
+    "board": 58,
+    "address": "115-B North Cedar St, Greensboro, NC 27401"
+  },
+  {
+    "board": 58,
+    "address": "500 Hickory Branch Dr, Greensboro, NC 27409"
+  },
+  {
+    "board": 58,
+    "address": "3919 Burlington Rd, Greensboro, NC 27405"
+  },
+  {
+    "board": 58,
+    "address": "2309 Fleming Rd, Greensboro, NC 27410"
+  },
+  {
+    "board": 58,
+    "address": "2731 Ring Rd, Greensboro, NC 27405"
+  },
+  {
+    "board": 58,
+    "address": "2417 Lawndale Dr, Greensboro, NC 27408"
+  },
+  {
+    "board": 58,
+    "address": "4411 W. Wendover Ave, Greensboro, NC 27407"
+  },
+  {
+    "board": 58,
+    "address": "106 Bantiff Way, Greensboro, NC 27406"
+  },
+  {
+    "board": 58,
+    "address": "4548 US Hwy 220 N, Summerfield, NC 27358"
+  },
+  {
+    "board": 78,
+    "address": "1928 Holloway St, Durham, NC 27703"
+  },
+  {
+    "board": 78,
+    "address": "2806 Hillsborough Rd, Durham, NC 27705"
+  },
+  {
+    "board": 78,
+    "address": "5122 N. Roxboro Rd, Durham, NC 27712"
+  },
+  {
+    "board": 78,
+    "address": "1112 NC-54, Durham, NC 27707"
+  },
+  {
+    "board": 78,
+    "address": "115 Sherron Rd, Durham, NC 27703"
+  },
+  {
+    "board": 78,
+    "address": "2525 Page Rd, Morrisville, NC 27560"
+  },
+  {
+    "board": 35,
+    "address": "3933 Sweeten Creek Rd, Arden, NC 28704"
+  },
+  {
+    "board": 35,
+    "address": "167 Broadway St, Asheville, NC 28801"
+  },
+  {
+    "board": 35,
+    "address": "205 Louisiana Ave, Asheville, NC 28806"
+  },
+  {
+    "board": 35,
+    "address": "807 Merrimon Ave, Asheville, NC 28804"
+  },
+  {
+    "board": 35,
+    "address": "145 Tunnel Rd, Asheville, NC 28805"
+  },
+  {
+    "board": 35,
+    "address": "75 Long Shoals Rd, Asheville, NC 28803"
+  },
+  {
+    "board": 35,
+    "address": "650 Hendersonville Rd, Asheville, NC 28803"
+  },
+  {
+    "board": 35,
+    "address": "337 New Leicester Hwy, Asheville, NC 28806"
+  },
+  {
+    "board": 35,
+    "address": "50 Asbury Rd, Candler, NC 28715"
+  },
+  {
+    "board": 135,
+    "address": "6015 Castle Hayne Rd, Castle Hayne, NC 28429"
+  },
+  {
+    "board": 135,
+    "address": "523 S. 17th St (Retail), Wilmington, NC 28401"
+  },
+  {
+    "board": 135,
+    "address": "2378 Carolina Beach Rd, Wilmington, NC 28401"
+  },
+  {
+    "board": 135,
+    "address": "6990 Wrightsville Ave, Wilmington, NC 28403"
+  },
+  {
+    "board": 135,
+    "address": "3544 S. College Rd, Wilmington, NC 28412"
+  },
+  {
+    "board": 135,
+    "address": "5410 Market St, Wilmington, NC 28405"
+  },
+  {
+    "board": 135,
+    "address": "8122 Market St, Wilmington, NC 28411"
+  },
+  {
+    "board": 135,
+    "address": "4840 Carolina Beach Rd, Wilmington, NC 28412"
+  },
+  {
+    "board": 53,
+    "address": "4706 N. Tryon St, Charlotte, NC 28213"
+  },
+  {
+    "board": 53,
+    "address": "6400 Albemarle Rd, Charlotte, NC 28212"
+  },
+  {
+    "board": 53,
+    "address": "1609 N. Graham St, Charlotte, NC 28206"
+  },
+  {
+    "board": 53,
+    "address": "3401 David Cox Rd, Charlotte, NC 28269"
+  },
+  {
+    "board": 53,
+    "address": "4020 Brookshire Blvd, Charlotte, NC 28216"
+  },
+  {
+    "board": 53,
+    "address": "9500 South Blvd, Charlotte, NC 28217"
+  },
+  {
+    "board": 53,
+    "address": "3333 N. Tryon St (MXB), Charlotte, NC 28206"
+  },
+  {
+    "board": 53,
+    "address": "4329 Park Rd, Charlotte, NC 28209"
+  },
+  {
+    "board": 53,
+    "address": "4315 Sunset Rd, Charlotte, NC 28216"
+  },
+  {
+    "board": 53,
+    "address": "8130 S. Tryon St, Charlotte, NC 28273"
+  },
+  {
+    "board": 53,
+    "address": "16019 Lancaster Hwy, Charlotte, NC 28277"
+  },
+  {
+    "board": 53,
+    "address": "4450 Randolph Rd, Charlotte, NC 28211"
+  },
+  {
+    "board": 53,
+    "address": "125 Cherry St, Charlotte, NC 28202"
+  },
+  {
+    "board": 53,
+    "address": "3904-E  Colony Rd, Charlotte, NC 28211"
+  },
+  {
+    "board": 53,
+    "address": "9737 Callabridge Ct, Charlotte, NC 28216"
+  },
+  {
+    "board": 53,
+    "address": "1426-B South Tryon St, Charlotte, NC 28203"
+  },
+  {
+    "board": 53,
+    "address": "2915 Wilkinson Blvd, Charlotte, NC 28208"
+  },
+  {
+    "board": 53,
+    "address": "1606 Commonwealth Ave, Charlotte, NC 28205"
+  },
+  {
+    "board": 53,
+    "address": "9841 Rocky River Rd, Charlotte, NC 28215"
+  },
+  {
+    "board": 53,
+    "address": "13720 Steelecroft Pkwy, Charlotte, NC 28273"
+  },
+  {
+    "board": 53,
+    "address": "19701 Statesville Rd, Cornelius, NC 28031"
+  },
+  {
+    "board": 53,
+    "address": "3124 Weddington Rd, Matthews, NC 28105"
+  },
+  {
+    "board": 53,
+    "address": "7044 Brighton Park Dr, Mint Hill, NC 28227"
+  }
+]
