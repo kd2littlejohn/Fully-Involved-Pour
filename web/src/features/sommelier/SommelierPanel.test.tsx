@@ -23,7 +23,7 @@ vi.mock('../../hooks/useUserData', () => ({
     userDoc: {
       bottles: [
         { id: 'b1', name: 'E.H. Taylor Single Barrel', status: 'open' },
-        { id: 'b2', name: 'Eagle Rare', status: 'sealed' },
+        { id: 'b2', name: 'Eagle Rare', status: 'sealed', type: 'Straight Bourbon' },
       ],
       pours: [],
       memories: [],
@@ -247,4 +247,33 @@ describe('AXE — Your Personal Sommelier', () => {
     expect(screen.getByText('Eagle Rare')).toBeInTheDocument()
     expect(screen.queryByText('AXE Hub')).not.toBeInTheDocument()
   })
+})
+
+const gapQuestion = 'What am I missing from my collection?'
+
+it('answers the My Bar starter locally on failure and retries exactly once without duplicate history', async () => {
+  mockAsk.mockRejectedValueOnce({ code: 'functions/internal', message: 'sensitive detail' }).mockResolvedValueOnce('Online answer')
+  renderAt('/collection')
+  await userEvent.click(openButton())
+  await userEvent.click(screen.getByRole('button', { name: gapQuestion }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not complete')
+  expect(screen.getByRole('status')).toHaveTextContent('On-device summary')
+  expect(screen.getByRole('status')).toHaveTextContent('I see bourbon.')
+  expect(screen.queryByText(/sensitive detail/)).toBeNull()
+  expect(mockAsk).toHaveBeenCalledTimes(1)
+  await userEvent.click(screen.getByRole('button', { name: 'Retry AXE' }))
+  expect(await screen.findByText('Online answer')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText(/On-device summary/)).toBeNull()
+  expect(screen.getAllByText(gapQuestion)).toHaveLength(1)
+  expect(mockAsk).toHaveBeenNthCalledWith(2, gapQuestion, [], expect.objectContaining({ screen: 'collection' }))
+})
+
+it('never shows collection analysis on a denied session', async () => {
+  mockAsk.mockRejectedValueOnce({ code: 'functions/unauthenticated' })
+  renderAt('/collection')
+  await userEvent.click(openButton())
+  await userEvent.click(screen.getByRole('button', { name: gapQuestion }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sign in again')
+  expect(screen.queryByText(/On-device summary|Retry AXE/)).toBeNull()
 })
